@@ -1,4 +1,5 @@
-﻿using CashReg.Interfaces;
+﻿using System.Globalization;
+using CashReg.Interfaces;
 using Newtonsoft.Json;
 
 namespace CashReg.Models
@@ -127,7 +128,7 @@ namespace CashReg.Models
         //Ապրանքներով տեղերի ID
         public string rpid { get; set; }
         
-        public double Quantity { get => string.IsNullOrEmpty(qty) ? 0 : double.Parse(qty); }
+        public double Quantity { get => string.IsNullOrEmpty(qty) ? 0 : double.Parse(qty.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture); }
         #endregion
     }
 
@@ -203,12 +204,22 @@ namespace CashReg.Models
         {
             SetReturnItems(returnItemList, cashAmountForReturn, cardAmountForReturn);
         }
+        public PrintReturnReceiptRequestModel(int seq, string crn, int returnTicketId, IEcrReturnItem[] returnItemList, double? cashAmountForReturn, double? cardAmountForReturn, decimal? prePaymentAmountForReturn)
+            : this(seq, crn, returnTicketId)
+        {
+            SetReturnItems(returnItemList, cashAmountForReturn, cardAmountForReturn, prePaymentAmountForReturn);
+        }
         #region External methods
         public void SetReturnItems(IEcrReturnItem[] itemList, double? cashAmount, double? cardAmount)
         {
             returnItemList = itemList;
             cashAmountForReturn = cashAmount;
             cardAmountForReturn = cardAmount;
+        }
+        public void SetReturnItems(IEcrReturnItem[] itemList, double? cashAmount, double? cardAmount, decimal? prePaymentAmount)
+        {
+            SetReturnItems(itemList, cashAmount, cardAmount);
+            prePaymentAmountForReturn = prePaymentAmount;
         }
         #endregion
     }

@@ -13,8 +13,6 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ECR.Services", "ECR.Service
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TaxService.Manager", "TaxService.Converter\TaxService.Manager.csproj", "{6B428907-8051-4959-9EBF-12AD3FC10A9B}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ECR.Controls", "Ecr.View\ECR.Controls.csproj", "{65D9CAB3-FCEB-49AA-A251-3AE76F01B411}"
-EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Ecr.Manager", "Ecr.Manager\Ecr.Manager.csproj", "{4BD35400-3EC7-4797-ACBF-0936752E4939}"
 EndProject
 Global
@@ -43,10 +41,6 @@ Global
 		{6B428907-8051-4959-9EBF-12AD3FC10A9B}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{6B428907-8051-4959-9EBF-12AD3FC10A9B}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{6B428907-8051-4959-9EBF-12AD3FC10A9B}.Release|Any CPU.Build.0 = Release|Any CPU
-		{65D9CAB3-FCEB-49AA-A251-3AE76F01B411}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{65D9CAB3-FCEB-49AA-A251-3AE76F01B411}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{65D9CAB3-FCEB-49AA-A251-3AE76F01B411}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{65D9CAB3-FCEB-49AA-A251-3AE76F01B411}.Release|Any CPU.Build.0 = Release|Any CPU
 		{4BD35400-3EC7-4797-ACBF-0936752E4939}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{4BD35400-3EC7-4797-ACBF-0936752E4939}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{4BD35400-3EC7-4797-ACBF-0936752E4939}.Release|Any CPU.ActiveCfg = Release|Any CPU

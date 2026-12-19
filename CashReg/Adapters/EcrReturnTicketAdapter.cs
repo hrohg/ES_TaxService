@@ -1,10 +1,8 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.Linq;
 using CashReg.Helper;
 using CashReg.Interfaces;
+using CashReg.Managers;
 using CashReg.Models;
-using TaxServiceInvoices.Helper;
 
 namespace CashReg.Adapters
 {
@@ -25,6 +23,16 @@ namespace CashReg.Adapters
 
         }
         #endregion Constructors
+
+        #region Internal methods
+        /// <summary>
+        /// Վերադարձի ադապտերը աշխատում է ReturnReceiptManager-ով՝ մասնակի վերադարձի ստուգման համար
+        /// </summary>
+        protected override RequestsManager GetRequestsManager(IEcrSettings ecrSettings)
+        {
+            return new ReturnReceiptManager(ecrSettings, MessageCallback, OnException);
+        }
+        #endregion Internal methods
 
         #region External methods
 
@@ -60,29 +68,53 @@ namespace CashReg.Adapters
 
         public ResponseReceiptModel PrintReceiptReturnTicket(int ticketNumber, IEcrReturnItem[] returnItemsList = null, EcrPaid paid = null)
         {
+            return PrintReceiptReturnTicket(ticketNumber, returnItemsList, paid, null);
+        }
+
+        /// <summary>
+        /// 4.5.7 ՀԴՄ վերադարձի կտրոնի տպում
+        /// </summary>
+        /// <param name="ticketNumber">Վերադարձվող կտրոնի համար (4.5.6-ի receiptId)</param>
+        /// <param name="returnItemsList">Մասնակի վերադարձի ապրանքներ, null՝ ամբողջական վերադարձ</param>
+        /// <param name="paid">Մասնակի վերադարձի գումարներ</param>
+        /// <param name="crn">Վերադարձվող կտրոնը տպած ՀԴՄ-ի գրանցման համար, null/դատարկ՝ կարգավորումների Crn</param>
+        /// <returns></returns>
+        public ResponseReceiptModel PrintReceiptReturnTicket(int ticketNumber, IEcrReturnItem[] returnItemsList, EcrPaid paid, string crn)
+        {
+            return PrintReceiptReturnTicket(ticketNumber, returnItemsList, paid, crn, null);
+        }
+
+        /// <summary>
+        /// 4.5.7 ՀԴՄ վերադարձի կտրոնի տպում արդեն ստացված կտրոնով
+        /// </summary>
+        /// <param name="ticketNumber">Վերադարձվող կտրոնի համար (4.5.6-ի receiptId)</param>
+        /// <param name="returnItemsList">Մասնակի վերադարձի ապրանքներ, null՝ ամբողջական վերադարձ</param>
+        /// <param name="paid">Մասնակի վերադարձի գումարներ</param>
+        /// <param name="crn">Վերադարձվող կտրոնը տպած ՀԴՄ-ի գրանցման համար, null/դատարկ՝ կարգավորումների Crn</param>
+        /// <param name="ticket">Նույն համարով և crn-ով արդեն ստացված կտրոնը (GetReceiptReturnTicket),
+        /// մասնակի վերադարձի ստուգման համար՝ առանց լրացուցիչ 4.5.6 հարցման։ null՝ կտրոնը կստացվի ՀԴՄ-ից</param>
+        /// <returns></returns>
+        public ResponseReceiptModel PrintReceiptReturnTicket(int ticketNumber, IEcrReturnItem[] returnItemsList, EcrPaid paid, string crn, IReturnReceiptResponseModel ticket)
+        {
             ResponseReceiptModel responseReceipt = null;
-            if (Manager.OperatorLogin())
+            try
             {
-                responseReceipt = Manager.PrintReturnReceipt(ticketNumber, returnItemsList, paid);
+                if (Manager.OperatorLogin())
+                {
+                    // Մասնակի վերադարձը ստուգվում է կտրոնի տվյալների նկատմամբ, նախքան ՀԴՄ-ին ուղարկելը
+                    var returnManager = Manager as ReturnReceiptManager;
+                    responseReceipt = returnItemsList != null && returnManager != null
+                        ? returnManager.PrintPartialReturnReceipt(ticketNumber, returnItemsList, paid, crn, ticket)
+                        : Manager.PrintReturnReceipt(ticketNumber, returnItemsList, paid, crn);
+                }
+            }
+            finally
+            {
+                // Մուտքի ձախողման դեպքում էլ Result-ը պետք է պարունակի ՀԴՄ-ի սխալի կոդը
                 Result = Manager.Response;
                 Manager.Dispose();
             }
             return responseReceipt;
-        }
-
-        /// <summary>
-        /// 4.5.4 ՀԴՄ վերադարձի կտրոնի տպում
-        /// </summary>
-        /// <param name="returnItemsList"></param>
-        /// <param name="paid"></param>
-        /// <returns></returns>
-        public ResponseReceiptModel PrintReceiptReturnTicket(int ticketNumber, List<TotalModel> returnItemsList, EcrPaid paid)
-        {
-            if (returnItemsList == null || !returnItemsList.Any()) return null;
-            ReturnItem[] items = returnItemsList.Select(i => new ReturnItem(EcrConvert.ConvertToInt(i.rpid), EcrConvert.ConvertToDouble(i.qty))).ToArray();
-            var cashAmountForReturn = returnItemsList.Sum(i => EcrConvert.ConvertToDouble(i.qty) * EcrConvert.ConvertToDouble(i.p) * (1 - (i.dsct == "1" ? HgConvert.ToDouble(i.dsc) / 100 : 0)));
-            return PrintReceiptReturnTicket(ticketNumber, items, paid ?? new EcrPaid { PaidAmount = cashAmountForReturn, PaidAmountCard = 0 });
-
         }
         #endregion Return ticket
 

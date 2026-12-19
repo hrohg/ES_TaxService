@@ -1,8 +1,7 @@
-﻿using System;
-using System.Drawing;
-using CashReg.Helper;
+﻿using CashReg.Helper;
 using CashReg.Interfaces;
 using CashReg.Managers;
+using System;
 
 namespace CashReg.Adapters
 {
@@ -28,7 +27,7 @@ namespace CashReg.Adapters
         /// <summary>
         /// Author detail
         /// </summary>
-        protected const string _version = "FV25.1118.337.073";
+        protected const string _version = "FV26.1209.216.073";
         protected const string _aboutVersion = "This is free version of the Electric Cash Register. All rights reserved.";
         protected const string _author = "Hrayr Gishyan";
         protected const string _authorContacts = "e-mail:HrayrGishyan@gmail.com \n Moble:+374 94 88 19 83";
@@ -37,8 +36,6 @@ namespace CashReg.Adapters
         /// Error code detail
         /// </summary>
         protected IEcrSettings EcrSettings;
-        protected readonly string ServerLogPath;
-        protected readonly string ErrorLogPath;
         protected Action<string> MessageCallback;
         protected Action<Exception> ErrorCallback;
         protected EcrResponse.ResponseCodes ErrorCode;
@@ -74,8 +71,6 @@ namespace CashReg.Adapters
         protected EcrAdapterBase(IEcrSettings ecrSettings, Action<string> messageCallback, Action<Exception> exceptionCallback)
         {
             EcrSettings = ecrSettings;
-            //ServerLogPath = serverLogPath;
-            ErrorLogPath = AppDomain.CurrentDomain.BaseDirectory + @"EcrErrorLog.txt";
             MessageCallback = messageCallback;
             ErrorCallback = exceptionCallback;
             Initialize();
@@ -91,7 +86,11 @@ namespace CashReg.Adapters
             //Manager.OnException += OnException;
         }
 
-        protected RequestsManager GetRequestsManager(IEcrSettings ecrSettings)
+        /// <summary>
+        /// Ստեղծում է մենեջերը։ Ժառանգը կարող է վերադարձնել ընդլայնված մենեջեր (օր.՝ ReturnReceiptManager)։
+        /// Կանչվում է կոնստրուկտորից, ուստի override-ը պետք է օգտագործի միայն բազային դասի դաշտերը։
+        /// </summary>
+        protected virtual RequestsManager GetRequestsManager(IEcrSettings ecrSettings)
         {
             return new RequestsManager(ecrSettings, MessageCallback, OnException);
         }
@@ -134,24 +133,6 @@ namespace CashReg.Adapters
             Manager.Dispose();
         }
 
-        private Bitmap GetLogo()
-        {
-            try
-            {
-                string path = "../ecr-integration/src/main/resources/logo.bmp";
-                return new Bitmap(path);
-            }
-            catch (Exception)
-            {
-                return null;
-            }
-        }
-        private bool SetLogo()
-        {
-            Bitmap image = GetLogo();
-            byte[] bitmapBytes = image != null ? EcrConvert.ImageToByteArray(image) : null;
-            return false;
-        }
         #endregion Internal methods        
 
         #region Connections

@@ -16,7 +16,6 @@ namespace ECR.Services.Server
     public class SocketServer
     {
         #region Internal properties
-        private string _logPath;
         private Socket _clientSocket = null;
         private bool _stopClient;
         private Thread _clientListenerThread = null;
@@ -61,11 +60,14 @@ namespace ECR.Services.Server
         #region Internal methods
         private void InitializeComponent(EcrConfig config)
         {
-            _logPath = System.AppDomain.CurrentDomain.BaseDirectory + @"\EcrServerLog.txt";
+            // Լոգը միացվում է միայն կոնֆիգի EnableLog-ով
+            var logFilePath = config != null && config.EcrServiceSettings != null ? config.EcrServiceSettings.EnableLog : null;
+            if (string.IsNullOrWhiteSpace(logFilePath)) EcrLogger.Disable();
+            else EcrLogger.Enable(logFilePath);
             _config = config;
-            if (_config == null || !_config.EcrServiceSettings.IsActive)
+            if (_config == null || _config.EcrServiceSettings == null || !_config.EcrServiceSettings.IsActive)
             {
-                OnLog("Config" + (config == null ? "is Null" : (config.EcrServiceSettings.IsActive ? "true" : "false")));
+                OnLog("ECR service config is missing or inactive");
                 return;
             }
             _config = config;
@@ -107,16 +109,45 @@ namespace ECR.Services.Server
             }
             if (IsStarted) Stop();
         }
+        /// <summary>
+        /// Կարդում է կլիենտի ամբողջ հարցումը՝ 12 բայթ վերնագիր, ապա վերնագրում նշված երկարությամբ մարմինը։
+        /// Կապի փակման դեպքում վերադարձնում է null։
+        /// </summary>
+        private static byte[] ReadRequest(NetworkStream stream)
+        {
+            var header = new byte[12];
+            if (!ReadExact(stream, header, 0, header.Length)) return null;
+            var length = (header[10] << 8) | header[11];
+            var request = new byte[12 + length];
+            Buffer.BlockCopy(header, 0, request, 0, header.Length);
+            if (!ReadExact(stream, request, 12, length)) return null;
+            return request;
+        }
+        private static bool ReadExact(NetworkStream stream, byte[] buffer, int offset, int count)
+        {
+            while (count > 0)
+            {
+                var read = stream.Read(buffer, offset, count);
+                if (read == 0) return false;
+                offset += read;
+                count -= read;
+            }
+            return true;
+        }
         private void HandleClientComm(object o)
         {
             var client = o as TcpClient;
             if (client == null) return;
+            // Կապը բաց է մնում մինչև logout-ը, ուստի կախված կլիենտի thread-ը փակվում է 60 վրկ անգործությունից հետո
+            client.ReceiveTimeout = 60000;
 
             NetworkStream clientStream = client.GetStream();
             byte[] request = new byte[client.ReceiveBufferSize];
             byte[] response;
             var ecrRequest = new EcrRequestModel(request, PasswordKey);
             RequestsManager ecrRequestManager = null;
+            // Կլիենտի սեսիայի բանալին՝ login-ի պատասխանից, որ կարողանանք ստուգել հարցումները մինչև ՀԴՄ ուղարկելը
+            byte[] sessionKey = null;
 
             bool isListening = true;
             while (isListening)
@@ -124,14 +155,15 @@ namespace ECR.Services.Server
                 try
                 {
                     //blocks until a client sends a message
-                    request = new byte[client.ReceiveBufferSize];
-                    clientStream.Read(request, 0, client.ReceiveBufferSize);
+                    request = ReadRequest(clientStream);
+                    if (request == null) break;
                     request = ecrRequest.ParseRequest(request);
                     switch (ecrRequest.Code)
                     {
                         case EcrExecuiteActions.GetOperatorsAndDepList:
                         case EcrExecuiteActions.OperatorLogin:
                             ecrRequestManager = ecrRequestManager ?? new RequestsManager(_config.Convert(), OnError, OnError);
+                            if (!ecrRequestManager.IsConnected) ecrRequestManager.Connect();
                             if (!ecrRequestManager.IsConnected)
                             {
                                 response = new RequestBase(_passwordKey).GetResponse(EcrResponse.ResponseCodes.NetworkConnectionError);
@@ -147,6 +179,8 @@ namespace ECR.Services.Server
                             {
                                 response = ecrRequestManager.TryReceiveResponse(responseModel.ResponseLength);
                                 Send(client, response);
+                                if (ecrRequest.Code == EcrExecuiteActions.OperatorLogin && response != null)
+                                    sessionKey = RequestsManager.TryGetSessionKey(response, PasswordKey);
                             }
                             isListening = ecrRequest.Code == EcrExecuiteActions.OperatorLogin;
                             break;
@@ -166,11 +200,13 @@ namespace ECR.Services.Server
                             ecrRequestManager.TrySendRequest(request);
                             response = ecrRequestManager.TryReceiveResponse();
                             Send(client, response);
-                            isListening = false;
+                            // Կապը փակվում է միայն logout-ից հետո, որ կլիենտը կարողանա ավարտել սեսիան
+                            isListening = ecrRequest.Code != EcrExecuiteActions.LogoutOperator;
                             break;
 
                         case EcrExecuiteActions.CheckEcrConnection:
-                            ecrRequestManager = new RequestsManager(_config.Convert(), OnError, OnError);
+                            ecrRequestManager = ecrRequestManager ?? new RequestsManager(_config.Convert(), OnError, OnError);
+                            if (!ecrRequestManager.IsConnected) ecrRequestManager.Connect();
                             response = new RequestBase(_passwordKey).GetResponse(ecrRequestManager.IsConnected ? EcrResponse.ResponseCodes.Ok : EcrResponse.ResponseCodes.NetworkConnectionError);
                             Send(client, response);
                             isListening = false;
@@ -192,6 +228,14 @@ namespace ECR.Services.Server
 
                         case EcrExecuiteActions.GetReceiptData:
                         case EcrExecuiteActions.PrintCash:
+                        // Հարցում -> 11 բայթ գլխագիր -> (առկայության դեպքում) մարմին՝ նույն սխեման
+                        case EcrExecuiteActions.ManageHeaderAndFooter:
+                        case EcrExecuiteActions.ManageLogo:
+                        case EcrExecuiteActions.GetEcrDateTime:
+                        case EcrExecuiteActions.PrintBlankTicket:
+                        case EcrExecuiteActions.SyncEcr:
+                        case EcrExecuiteActions.GetPaymentSystems:
+                        case EcrExecuiteActions.CheckEmark:
 
                             if (ecrRequestManager == null || !ecrRequestManager.IsConnected)
                             {
@@ -199,6 +243,20 @@ namespace ECR.Services.Server
                                 Send(client, response);
                                 isListening = false;
                                 break;
+                            }
+                            // 4.6.3. սխալ տողերով էջագլուխ/էջատակը ՀԴՄ չի ուղարկվում
+                            if (ecrRequest.Code == EcrExecuiteActions.ManageHeaderAndFooter && sessionKey != null && request.Length > 12)
+                            {
+                                var body = new byte[request.Length - 12];
+                                Buffer.BlockCopy(request, 12, body, 0, body.Length);
+                                if (RequestsManager.ValidateReceiptHeaderFooterRequest(body, sessionKey) != null)
+                                {
+                                    response = new RequestBase(_passwordKey).GetResponse(EcrResponse.ResponseCodes.EcrRequestException);
+                                    Send(client, response);
+                                    // Կապը բաց է մնում, կլիենտը հաջորդիվ ուղարկում է logout (3)
+                                    isListening = true;
+                                    break;
+                                }
                             }
                             ecrRequestManager.TrySendRequest(request);
                             response = ecrRequestManager.TryReceiveResponse();
@@ -209,31 +267,14 @@ namespace ECR.Services.Server
                                 response = ecrRequestManager.TryReceiveResponse(responseModel.ResponseLength);
                                 Send(client, response);
                             }
-                            isListening = false;
+                            // Կապը բաց է մնում, կլիենտը հաջորդիվ ուղարկում է logout (3)
+                            isListening = true;
                             break;
 
-                        case EcrExecuiteActions.ManageHeaderAndFooter:
-                            break;
-                        case EcrExecuiteActions.ManageLogo:
-                            break;
-
-
-                            //T = typeof(RequestPrintReceiptLatestCopy);
-                            break;
-
-                            //T = typeof(ReturnReceiptResponseModel);
-                            break;
+                        // Ներքին կոդեր, ՀԴՄ արձանագրությունում չկան և ցանցով չեն գալիս
                         case EcrExecuiteActions.GetOperatorsList:
                             break;
                         case EcrExecuiteActions.GetDepsList:
-                            break;
-                        case EcrExecuiteActions.GetEcrDateTime:
-                            break;
-                        case EcrExecuiteActions.PrintBlankTicket:
-                            break;
-                        case EcrExecuiteActions.SyncEcr:
-                            break;
-                        case EcrExecuiteActions.GetPaymentSystems:
                             break;
                         case EcrExecuiteActions.CashIn:
                             break;
@@ -241,9 +282,6 @@ namespace ECR.Services.Server
                             break;
                         default:
                             isListening = false;
-                            break;
-                        case EcrExecuiteActions.CheckEmark:
-
                             break;
                     }
                 }
@@ -260,12 +298,12 @@ namespace ECR.Services.Server
 
         private void OnError(string message)
         {
-            MessageManager.ShowMessage(message, "Ecr error");
+            // Ծառայությունում արտաքին callback չկա, իսկ MessageBox-ը Session 0-ում կարգելափակեր thread-ը։
+            // Կլիենտը սխալը ստանում է արձանագրության պատասխանի կոդով։
         }
 
         private void Send(TcpClient client, byte[] response)
         {
-            File.AppendAllLines(_logPath, new[] { response + " " + DateTime.Now });
             if (!client.Connected) return;
             client.Client.SendBufferSize = response.Length;
             client.Client.BeginSend(response, 0, response.Length, SocketFlags.None, null, null);
@@ -291,19 +329,30 @@ namespace ECR.Services.Server
         }
         private void StopSocketListener()
         {
-            if (_clientSocket != null)
+            var clientSocket = _clientSocket;
+            if (clientSocket != null)
             {
                 _stopClient = true;
-                _clientSocket.Disconnect(true);
-                _clientSocket.Close();
+                // Listener thread-ը ցիկլի վերջում նորից Stop() չի կանչի
+                _isStarted = false;
 
-                // Wait for one second for the the thread to stop.
-                _clientListenerThread.Join(1000);
+                // AcceptTcpClient-ը արգելափակված է. TcpListener.Stop()-ը այն ընդհատում է, և listener thread-ը դուրս է գալիս ցիկլից
+                if (_tcpListener != null) _tcpListener.Stop();
 
-                // If still alive; Get rid of the thread.
-                if (_clientListenerThread.IsAlive)
+                // _clientSocket-ը երբեք չի միացվում, իսկ Disconnect-ը չմիացված socket-ի վրա exception է նետում
+                clientSocket.Close();
+
+                var listenerThread = _clientListenerThread;
+                if (listenerThread != null && listenerThread != Thread.CurrentThread)
                 {
-                    _clientListenerThread.Abort();
+                    // Wait for one second for the the thread to stop.
+                    listenerThread.Join(1000);
+
+                    // If still alive; Get rid of the thread.
+                    if (listenerThread.IsAlive)
+                    {
+                        listenerThread.Abort();
+                    }
                 }
                 _clientListenerThread = null;
                 _clientSocket = null;
@@ -312,7 +361,7 @@ namespace ECR.Services.Server
 
         private void OnLog(string message)
         {
-            File.AppendAllLines(_logPath, new[] { message });
+            EcrLogger.Log(message);
         }
         #endregion //Internal methods
 

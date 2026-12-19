@@ -376,6 +376,32 @@ namespace CashReg.Helper
             Code = responseCode;
             //MessageBox.Show("An error occurred. Error code: " + responseCode);
         }
+
+        /// <summary>
+        /// 4.10 Սխալներ, որոնց դեպքում ՀԴՄ-ն անջատում է կապը («X» սյունակ)
+        /// </summary>
+        public static bool IsConnectionClosedByEcr(ResponseCodes code)
+        {
+            switch (code)
+            {
+                case ResponseCodes.INTERNAL_ERROR:                 // 500
+                case ResponseCodes.ERROR_BAD_REQUEST:              // 400
+                case ResponseCodes.ERROR_WRONG_PROTOCOL_VERSION:   // 402
+                case ResponseCodes.ERROR_UNAUTHORIZED_CONNECTION:  // 403
+                case ResponseCodes.ERROR_BAD_OP_CODE:              // 404
+                case ResponseCodes.LOGIN_ERROR_WRONG_PASS:         // 101
+                case ResponseCodes.ERROR_WRONG_SESSION:            // 102
+                case ResponseCodes.ERROR_WRONG_REQ_HEADER:         // 103
+                case ResponseCodes.ERROR_WRONG_RSEQ:               // 104
+                case ResponseCodes.LOGIN_ERROR_INACTIVE_USER:      // 113
+                case ResponseCodes.WRONG_USER:                     // 121
+                case ResponseCodes.PRINT_RECEIPT_SYNC_NEEDED:      // 155
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
         public static ResponseCodes GetException(ResponseCodes value)
         {
             foreach (var t in ((ResponseCodes[])Enum.GetValues(typeof(ResponseCodes))).Where(t => t == value))
@@ -714,22 +740,7 @@ namespace CashReg.Helper
 
         public static void OnException(string message)
         {
-            var exLogPath = AppDomain.CurrentDomain.BaseDirectory + @"EcrExLog.txt";
-            try
-            {
-                if (!File.Exists(exLogPath))
-                {
-                    var file = File.Create(exLogPath);
-                    file.Close();
-                }
-
-                message = string.Format("Date:{0} message:{1}\n", DateTime.Now, message);
-                File.AppendAllLines(exLogPath, new[] { message });
-            }
-            catch (Exception)
-            {
-                return;
-            }
+            EcrLogger.Log(message);
         }
     }
 }

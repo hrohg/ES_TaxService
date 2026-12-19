@@ -199,4 +199,23 @@ namespace CashReg.Helper
         ProductMode = 2,
         PrepaymentMode = 3
     }
+
+    /// <summary>
+    /// 4.6.3 Կտրոնի էջագլխի/էջատակի տողի հավասարեցում (ReceiptHeader.align դաշտի արժեքները)
+    /// </summary>
+    public enum ReceiptLineAlign
+    {
+        /// <summary>
+        /// Ձախ
+        /// </summary>
+        Left = 1,
+        /// <summary>
+        /// Կենտրոն
+        /// </summary>
+        Center = 2,
+        /// <summary>
+        /// Աջ
+        /// </summary>
+        Right = 3
+    }
 }

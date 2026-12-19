@@ -12,7 +12,7 @@ namespace CashReg.Adapters
 
         #region Cash receipts or withdrawal    
         /// <summary>
-        /// 4.5.5 Կանխիկի մուտք, կանխիկի ելք
+        /// 4.5.8 Կանխիկի մուտք, կանխիկի ելք
         /// </summary>
         /// <param name="isCashIn"></param>
         /// <param name="amount"></param>
@@ -22,10 +22,17 @@ namespace CashReg.Adapters
         {
             Action<string> action = new Action<string>((message) => { if (ErrorCallback != null) ErrorCallback(new TaxServiceException(message)); });
             var manager = new CashManager(EcrSettings, MessageCallback, action);
-            manager.SetCash(amount, isCashIn == IsCashInEnum.CashInReceipt, description);
-            Result = manager.Response;
-            manager.Dispose();
-            return Result.Code == EcrResponse.ResponseCodes.Ok;
+            bool pr = false;
+            try
+            {
+                pr = manager.SetCash(amount, isCashIn == IsCashInEnum.CashInReceipt, description);
+            }
+            finally
+            {
+                Result = manager.Response;
+                manager.Dispose();
+            }
+            return pr;
         }
         #endregion
     }

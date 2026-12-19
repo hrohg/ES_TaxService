@@ -53,7 +53,7 @@ namespace CashReg.Models
             if (request == null) return;
             var code = request[8];
             _code = (EcrExecuiteActions)code;
-            var len = EcrConvert.BeByteToInt16(request.Skip(10).Take(2).ToArray());
+            var len = EcrConvert.BeByteToUInt16(request.Skip(10).Take(2).ToArray());
             if (len > 12)
             {
                 _req = new byte[len];
@@ -112,7 +112,7 @@ namespace CashReg.Models
             if (request == null) return null;
             var code = request[8];
             _code = (EcrExecuiteActions)code;
-            var len = EcrConvert.BeByteToInt16(request.Skip(10).Take(2).ToArray());
+            var len = EcrConvert.BeByteToUInt16(request.Skip(10).Take(2).ToArray());
             if (len > 12)
             {
                 _req = new byte[len];

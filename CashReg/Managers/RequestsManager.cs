@@ -1,8 +1,10 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Net.Sockets;
 using CashReg.Helper;
 using CashReg.Interfaces;
 using CashReg.Models;
+using Newtonsoft.Json;
 
 namespace CashReg.Managers
 {
@@ -43,12 +45,13 @@ namespace CashReg.Managers
         #endregion //Constructors
 
         #region Destructors
-        ~RequestsManager()
-        {
-            Dispose();
-        }
         public override void Dispose()
         {
+            if (IsOperatorLogin && Response != null && EcrResponse.IsConnectionClosedByEcr(Response.Code))
+            {
+                // ՀԴՄ-ն արդեն անջատել է կապը (4.10), logout-ը անիմաստ է
+                IsOperatorLogin = false;
+            }
             if (IsOperatorLogin)
             {
                 OperatorLogout();
@@ -81,16 +84,16 @@ namespace CashReg.Managers
             {
                 Socket.Send(request, request.Length, 0);
                 var receave = new byte[11];
-                Socket.Receive(receave);
+                ReceiveAll(receave);
                 var response = new EcrResponseModel(receave, PasswordKey);
                 if (!response.HasResponse)
                 {
                     Response = new EcrResponse(response.ResponseCode);
-                    SendError(Response.Code, "", response.GetResponseString, requestModel.GetRequestByJson);
+                    SendError(Response.Code, "", null, response.GetResponseString);
                     return false;
                 }
                 receave = new byte[response.ResponseLength];
-                Socket.Receive(receave);
+                ReceiveAll(receave);
                 response.Response = receave;
                 var session = response.GetResponse<Session>();
                 SetSessionKey(Convert.FromBase64String(session.key));
@@ -126,7 +129,7 @@ namespace CashReg.Managers
             try
             {
                 var receave = new byte[len];
-                Socket.Receive(receave);
+                ReceiveAll(receave);
                 return receave;
             }
             catch (Exception)
@@ -192,7 +195,7 @@ namespace CashReg.Managers
                 //OnLog(requestModel.GetRequestString);
                 Socket.Send(request, request.Length, 0);
                 var receave = new byte[11];
-                Socket.Receive(receave);
+                ReceiveAll(receave);
                 //OnLog(EcrRequestModel.ConvertByteToString(receave));
                 var response = new EcrResponseModel(receave, PasswordKey);
                 Response = new EcrResponse(response.ResponseCode);
@@ -200,11 +203,11 @@ namespace CashReg.Managers
 
                 if (!response.HasResponse)
                 {
-                    SendError(Response.Code, "", response.GetResponseString, requestModel.GetRequestByJson);
+                    SendError(Response.Code, "", null, response.GetResponseString);
                     return null;
                 }
                 receave = new byte[response.ResponseLength];
-                Socket.Receive(receave);
+                ReceiveAll(receave);
                 response.Response = receave;
                 var responce = response.GetResponse<UsersAndDepartments>();
                 return responce;
@@ -224,7 +227,7 @@ namespace CashReg.Managers
         /// <returns></returns>
         public bool TryOperatorLogin()
         {
-            if (OperatorLogin()) return false;
+            if (!OperatorLogin()) return false;
             OperatorLogout();
             return true;
         }
@@ -259,7 +262,7 @@ namespace CashReg.Managers
             {
                 Socket.Send(request, request.Length, 0);
                 var responce = new byte[11];
-                Socket.Receive(responce);
+                ReceiveAll(responce);
                 var response = new EcrResponseModel(responce, SessionKey);
                 //Response = response.ResponseCode;
 
@@ -297,8 +300,9 @@ namespace CashReg.Managers
                 mode = (int)InvoiceMode.ProductMode,
                 useExtPOS = paid.UseExtPos,
                 PaymentSystem = paid.PaymentSystem,
-                partnerTin = ticketData.PartnerTin,
-                eMarks = ticketData.EMarks,
+                // ticketData-ն կարող է լինել null՝ լրացուցիչ տվյալներ չկան
+                partnerTin = ticketData != null ? ticketData.PartnerTin : null,
+                eMarks = ticketData != null ? ticketData.EMarks : null,
             };
             foreach (var product in products)
             {
@@ -314,7 +318,7 @@ namespace CashReg.Managers
                 Socket.Send(requestStream, requestStream.Length, 0);
                 errorPos++;
                 var receave = new byte[11];
-                Socket.Receive(receave);
+                ReceiveAll(receave);
                 errorPos++;
                 var response = new EcrResponseModel(receave, SessionKey);
                 Response = new EcrResponse(response.ResponseCode);
@@ -328,7 +332,7 @@ namespace CashReg.Managers
                 }
                 errorPos += 2;
                 receave = new byte[response.ResponseLength];
-                Socket.Receive(receave);
+                ReceiveAll(receave);
                 errorPos++;
                 response.Response = receave;
                 var value = response.GetResponse<ResponseReceiptModel>();
@@ -359,7 +363,7 @@ namespace CashReg.Managers
             {
                 Socket.Send(requestStream, requestStream.Length, 0);
                 var receave = new byte[11];
-                Socket.Receive(receave);
+                ReceiveAll(receave);
                 var response = new EcrResponseModel(receave, SessionKey);
                 Response = new EcrResponse(response.ResponseCode);
                 return Response.Code == EcrResponse.ResponseCodes.Ok;
@@ -391,7 +395,7 @@ namespace CashReg.Managers
                 var requestStream = request.GetRequest();
                 var receave = new byte[11];
                 Socket.Send(requestStream, requestStream.Length, 0);
-                Socket.Receive(receave);
+                ReceiveAll(receave);
 
                 var response = new EcrResponseModel(receave, SessionKey);
                 Response = new EcrResponse(response.ResponseCode);
@@ -400,7 +404,7 @@ namespace CashReg.Managers
                     return null;
                 }
                 receave = new byte[response.ResponseLength];
-                Socket.Receive(receave);
+                ReceiveAll(receave);
                 response.Response = receave;
 
                 var value = response.GetResponse<ReturnReceiptResponseModel>();
@@ -466,19 +470,36 @@ namespace CashReg.Managers
         /// <returns></returns>
         public ResponseReceiptModel PrintReturnReceipt(int returnTicketValue, IEcrReturnItem[] returnItemsList, EcrPaid paid)
         {
+            return PrintReturnReceipt(returnTicketValue, returnItemsList, paid, null);
+        }
+
+        /// <summary>
+        /// 4.5.7 ՀԴՄ վերադարձի կտրոնի տպում
+        /// Կոդավորումը՝ սեսիայի բանալիով
+        /// </summary>
+        /// <param name="returnTicketValue">Վերադարձվող կտրոնի համար</param>
+        /// <param name="returnItemsList">Մասնակի վերադարձի ապրանքներ, null՝ ամբողջական վերադարձ</param>
+        /// <param name="paid">Մասնակի վերադարձի գումարներ (կանխիկ, անկանխիկ, կանխավճար)</param>
+        /// <param name="crn">Վերադարձվող կտրոնը տպած ՀԴՄ-ի գրանցման համար, null/դատարկ՝ կարգավորումների Crn</param>
+        /// <returns></returns>
+        public ResponseReceiptModel PrintReturnReceipt(int returnTicketValue, IEcrReturnItem[] returnItemsList, EcrPaid paid, string crn)
+        {
             if (!IsConnected)
             {
                 return null;
             }
 
+            // Գումարներն ուղարկվում են միայն մասնակի վերադարձի դեպքում (ձեռնարկ 4.5.7)
             double? cashAmountForReturn = null, cardAmountForReturn = null;
+            decimal? prePaymentAmountForReturn = null;
             if (returnItemsList != null)
             {
-                cashAmountForReturn = paid != null ? paid.PaidAmount : 0;
-                cardAmountForReturn = paid != null ? paid.PaidAmountCard : 0;
+                cashAmountForReturn = paid != null ? paid.PaidAmount ?? 0 : 0;
+                cardAmountForReturn = paid != null ? paid.PaidAmountCard ?? 0 : 0;
+                prePaymentAmountForReturn = paid != null ? (decimal)(paid.PrePaymentAmount ?? 0) : 0;
             }
 
-            var requestObject = new PrintReturnReceiptRequestModel(++Seq, Crn, returnTicketValue, returnItemsList, cashAmountForReturn, cardAmountForReturn);
+            var requestObject = new PrintReturnReceiptRequestModel(++Seq, string.IsNullOrEmpty(crn) ? Crn : crn, returnTicketValue, returnItemsList, cashAmountForReturn, cardAmountForReturn, prePaymentAmountForReturn);
             var request = new EcrRequestModel(OP_PRINT_RETURN_RECEIPT, requestObject, SessionKey);
             var requestStream = request.GetRequest();
 
@@ -486,19 +507,25 @@ namespace CashReg.Managers
             {
                 Socket.Send(requestStream, requestStream.Length, 0);
                 var receave = new byte[11];
-                Socket.Receive(receave);
+                ReceiveAll(receave);
                 var response = new EcrResponseModel(receave, SessionKey);
                 Response = new EcrResponse(response.ResponseCode);
-                if (!response.HasResponse) return null;
+                if (!response.HasResponse)
+                {
+                    SendError(Response.Code, "", request.GetRequestByJson, response.GetResponseString);
+                    return null;
+                }
                 receave = new byte[response.ResponseLength];
-                Socket.Receive(receave);
+                ReceiveAll(receave);
                 response.Response = receave;
                 var value = response.GetResponse<ResponseReceiptModel>();
                 return value;
             }
             catch (Exception ex)
             {
-                SendError(Response.Code, ex.ToString());
+                // Առանց սրա Response-ը կմնար login-ի Ok-ը, և ձախողումը կերևար որպես հաջողություն
+                Response = new EcrResponse(ex is SocketException ? EcrResponse.ResponseCodes.NetworkConnectionError : EcrResponse.ResponseCodes.EcrResponceException);
+                SendError(Response.Code, "PrintReturnReceipt: " + ex.Message);
                 return null;
             }
         }
@@ -547,27 +574,28 @@ namespace CashReg.Managers
         /// <returns></returns>
         public string GetEcrDateTime()
         {
-            var requestObject = new RequestGetOperatorsAndDeps(Password);
-            var requestModel = new EcrRequestModel(OP_GET_ECR_DATETIME, requestObject, PasswordKey);
+            if (!IsConnected || !IsOperatorLogin) return null;
+            var requestObject = new RequestLogoff(++Seq);
+            var requestModel = new EcrRequestModel(OP_GET_ECR_DATETIME, requestObject, SessionKey);
             var request = requestModel.GetRequest();
             try
             {
                 Socket.Send(request, request.Length, 0);
                 var receave = new byte[11];
-                Socket.Receive(receave);
-                var response = new EcrResponseModel(receave, PasswordKey);
+                ReceiveAll(receave);
+                var response = new EcrResponseModel(receave, SessionKey);
                 Response = new EcrResponse(response.ResponseCode);
 
                 if (!response.HasResponse)
                 {
-                    SendError(Response.Code, "", response.GetResponseString, requestModel.GetRequestByJson);
+                    SendError(Response.Code, "", null, response.GetResponseString);
                     return null;
                 }
                 receave = new byte[response.ResponseLength];
-                Socket.Receive(receave);
+                ReceiveAll(receave);
                 response.Response = receave;
-                var responce = response.GetResponse<string>();
-                return responce;
+                var responce = response.GetResponse<EcrDateTime>();
+                return responce != null ? responce.dt : null;
             }
             catch (Exception ex)
             {
@@ -593,7 +621,7 @@ namespace CashReg.Managers
             {
                 Socket.Send(requestStream, requestStream.Length, 0);
                 var receave = new byte[11];
-                Socket.Receive(receave);
+                ReceiveAll(receave);
                 var response = new EcrResponseModel(receave, SessionKey);
                 Response = new EcrResponse(response.ResponseCode);
                 return Response.Code == EcrResponse.ResponseCodes.Ok;
@@ -609,42 +637,177 @@ namespace CashReg.Managers
         /// 4.6.3 Կտրոնի էջագլխի եւ էջատակի կարգավորում (պահանջվում է ընթացիկ սեսիա)
         /// Կոդավորումը՝ սեսիայի բանալիով
         /// </summary>
+        /// <param name="headers">Էջագլխի տողեր</param>
+        /// <param name="footers">Էջատակի տողեր</param>
         /// <returns></returns>
-        public bool ConfigureReceiptHeader()
+        public bool ConfigureReceiptHeaderFooter(IEnumerable<ReceiptHeader> headers, IEnumerable<ReceiptHeader> footers)
         {
+            var validationError = ValidateReceiptLines("headers", headers) ?? ValidateReceiptLines("footers", footers);
+            if (validationError != null)
+            {
+                // Սխալ տողերը ՀԴՄ-ին չեն ուղարկվում
+                Response = new EcrResponse(EcrResponse.ResponseCodes.EcrRequestException);
+                SendError(Response.Code, "ConfigureReceiptHeaderFooter: " + validationError);
+                return false;
+            }
             var requestObject = new RequestReceiptHeader(++Seq);
-            requestObject.AddHeader(new ReceiptHeader { text = "Company" });
-            requestObject.AddFooter(new ReceiptHeader { text = "Շնորհակալություն", align = 2 });
-            var request = new EcrRequestModel(OP_PRINT_RECEIPT, requestObject, SessionKey);
+            if (headers != null) foreach (var header in headers) requestObject.AddHeader(header);
+            if (footers != null) foreach (var footer in footers) requestObject.AddFooter(footer);
+            var request = new EcrRequestModel(OP_SETUP_HEADERFOOTER, requestObject, SessionKey);
             var requestStream = request.GetRequest();
             try
             {
                 Socket.Send(requestStream, requestStream.Length, 0);
                 var receave = new byte[11];
-                Socket.Receive(receave);
+                ReceiveAll(receave);
                 var response = new EcrResponseModel(receave, SessionKey);
                 Response = new EcrResponse(response.ResponseCode);
-                if (!response.HasResponse) return false;
-                receave = new byte[response.ResponseLength];
-                Socket.Receive(receave);
-                response.Response = receave;
-                return true;
+                if (response.HasResponse)
+                {
+                    receave = new byte[response.ResponseLength];
+                    ReceiveAll(receave);
+                }
+                return Response.Code == EcrResponse.ResponseCodes.Ok;
             }
             catch (Exception ex)
             {
-                SendException("ConfigureReceiptHeader: " + ex.Message);
+                Response = new EcrResponse(EcrResponse.ResponseCodes.EcrRequestException);
+                SendError(Response.Code, "ConfigureReceiptHeaderFooter: " + ex.Message);
                 return false;
             }
         }
-        public void ConfigureReceiptFooter()
-        { }
 
         /// <summary>
         /// 4.6.4 Կտրոնի էջագլխի Լոգո -ի կարգավորում (պահանջվում է ընթացիկ սեսիա)
         /// Կոդավորումը՝ սեսիայի բանալիով
+        /// Նկարը պետք է լինի Bitmap ձևաչափի և չպարունակի 4 բիտից ավել գույներ
         /// </summary>
-        public void ConfigureReceiptLogo()
-        { }
+        /// <param name="bmpBytes">BMP ֆայլի բայթերը</param>
+        /// <returns></returns>
+        public bool ConfigureReceiptLogo(byte[] bmpBytes)
+        {
+            if (!IsConnected || !IsOperatorLogin) return false;
+            var validationError = ValidateLogo(bmpBytes);
+            if (validationError != null)
+            {
+                // Սխալ ֆայլը ՀԴՄ-ին չի ուղարկվում
+                Response = new EcrResponse(EcrResponse.ResponseCodes.EcrRequestException);
+                SendError(Response.Code, "ConfigureReceiptLogo: " + validationError);
+                return false;
+            }
+            var requestObject = new RequestReceiptHeaderLogo(++Seq, Convert.ToBase64String(bmpBytes));
+            var request = new EcrRequestModel(OP_SETUP_HEADERLOGO, requestObject, SessionKey);
+            var requestStream = request.GetRequest();
+            try
+            {
+                Socket.Send(requestStream, requestStream.Length, 0);
+                var receave = new byte[11];
+                ReceiveAll(receave);
+                var response = new EcrResponseModel(receave, SessionKey);
+                Response = new EcrResponse(response.ResponseCode);
+                if (response.HasResponse)
+                {
+                    receave = new byte[response.ResponseLength];
+                    ReceiveAll(receave);
+                }
+                return Response.Code == EcrResponse.ResponseCodes.Ok;
+            }
+            catch (Exception ex)
+            {
+                Response = new EcrResponse(EcrResponse.ResponseCodes.EcrRequestException);
+                SendError(Response.Code, "ConfigureReceiptLogo: " + ex.Message);
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Base64 տեքստի առավելագույն երկարությունը, որ հարցումը տեղավորվի 50 ԿԲ սահմանում
+        /// </summary>
+        private const int MaxLogoBase64Length = 50000;
+
+        /// <summary>
+        /// Ստուգում է էջագլխի/էջատակի տողերը 4.6.3-ի պահանջներով։ Վերադարձնում է սխալի նկարագրությունը կամ null
+        /// align: 1-ձախ, 2-կենտրոն, 3-աջ; fsize: 1-5; text-ը պարտադիր է
+        /// </summary>
+        private static string ValidateReceiptLines(string name, IEnumerable<ReceiptHeader> lines)
+        {
+            if (lines == null) return null;
+            var index = 0;
+            foreach (var line in lines)
+            {
+                if (line == null) return string.Format("{0}[{1}] տողը դատարկ է (null)։", name, index);
+                if (!Enum.IsDefined(typeof(ReceiptLineAlign), line.align)) return string.Format("{0}[{1}].align = {2}, թույլատրելի է 1 (ձախ), 2 (կենտրոն), 3 (աջ)։", name, index, line.align);
+                if (line.fsize < ReceiptHeader.MinFontSize || line.fsize > ReceiptHeader.MaxFontSize) return string.Format("{0}[{1}].fsize = {2}, թույլատրելի է {3}–{4}։", name, index, line.fsize, ReceiptHeader.MinFontSize, ReceiptHeader.MaxFontSize);
+                if (string.IsNullOrWhiteSpace(line.text)) return string.Format("{0}[{1}].text-ը դատարկ է։", name, index);
+                index++;
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// 4.6.3 հարցման մարմնի JSON-ի կառուցվածքը (seq-ը ստուգման համար պետք չէ)
+        /// </summary>
+        private class ReceiptHeaderFooterLines
+        {
+            public List<ReceiptHeader> headers = null;
+            public List<ReceiptHeader> footers = null;
+        }
+
+        /// <summary>
+        /// Socket proxy-ի համար. login-ի պատասխանի մարմնից (գաղտնագրված գաղտնաբառի բանալիով) հանում է սեսիայի բանալին։
+        /// Չստացվելու դեպքում վերադարձնում է null։
+        /// </summary>
+        public static byte[] TryGetSessionKey(byte[] loginResponseBody, byte[] passwordKey)
+        {
+            try
+            {
+                var json = Encryption.DecryptString3Des(loginResponseBody, passwordKey);
+                if (string.IsNullOrEmpty(json)) return null;
+                var session = JsonConvert.DeserializeObject<Session>(json);
+                return session != null && !string.IsNullOrEmpty(session.key) ? Convert.FromBase64String(session.key) : null;
+            }
+            catch (Exception)
+            {
+                return null;
+            }
+        }
+
+        /// <summary>
+        /// Socket proxy-ի համար. ստուգում է 4.6.3 հարցման (սեսիայի բանալիով գաղտնագրված) մարմնի տողերը։
+        /// Վերադարձնում է սխալի նկարագրությունը կամ null։ Եթե մարմինը հնարավոր չէ վերծանել կամ կարդալ, վերադարձնում է null,
+        /// և հարցումը որոշելու է ՀԴՄ-ը։
+        /// </summary>
+        public static string ValidateReceiptHeaderFooterRequest(byte[] requestBody, byte[] sessionKey)
+        {
+            ReceiptHeaderFooterLines lines;
+            try
+            {
+                var json = Encryption.DecryptString3Des(requestBody, sessionKey);
+                if (string.IsNullOrEmpty(json)) return null;
+                lines = JsonConvert.DeserializeObject<ReceiptHeaderFooterLines>(json);
+            }
+            catch (Exception)
+            {
+                return null;
+            }
+            if (lines == null) return null;
+            return ValidateReceiptLines("headers", lines.headers) ?? ValidateReceiptLines("footers", lines.footers);
+        }
+
+        /// <summary>
+        /// Ստուգում է լոգոյի ֆայլը 4.6.4-ի պահանջներով։ Վերադարձնում է սխալի նկարագրությունը կամ null
+        /// </summary>
+        private static string ValidateLogo(byte[] bmpBytes)
+        {
+            // BMP-ի գլխագիրը 54 բայթ է, biBitCount-ը 28-29 բայթերում է
+            if (bmpBytes == null || bmpBytes.Length < 54) return "Լոգոյի ֆայլը դատարկ է կամ թերի։";
+            if (bmpBytes[0] != (byte)'B' || bmpBytes[1] != (byte)'M') return "Լոգոն պետք է լինի BMP ձևաչափի։";
+            var bitCount = bmpBytes[28] | (bmpBytes[29] << 8);
+            if (bitCount > 4) return string.Format("Լոգոն պետք է պարունակի առավելագույնը 4 բիտ գույն (16 գույն), այլ ոչ {0} բիտ։", bitCount);
+            var base64Length = (bmpBytes.Length + 2) / 3 * 4;
+            if (base64Length > MaxLogoBase64Length) return string.Format("Լոգոյի ֆայլը չափազանց մեծ է ({0} բայթ)։ Առավելագույնը՝ {1} բայթ։", bmpBytes.Length, MaxLogoBase64Length / 4 * 3);
+            return null;
+        }
 
         /// <summary>
         /// 4.7 ՀԴՄ համաժամանակեցում
@@ -662,14 +825,14 @@ namespace CashReg.Managers
             {
                 Socket.Send(requestStream, requestStream.Length, 0);
                 var receave = new byte[11];
-                Socket.Receive(receave);
+                ReceiveAll(receave);
                 var response = new EcrResponseModel(receave, SessionKey);
                 Response = new EcrResponse(response.ResponseCode);
                 return Response.Code == EcrResponse.ResponseCodes.Ok;
             }
             catch (Exception ex)
             {
-                SendException("Print blank ticket: " + ex.Message);
+                SendException("Sync ECR: " + ex.Message);
                 return false;
             }
         }
@@ -690,17 +853,22 @@ namespace CashReg.Managers
             {
                 Socket.Send(request, request.Length, 0);
                 var receave = new byte[11];
-                Socket.Receive(receave);
+                ReceiveAll(receave);
                 var response = new EcrResponseModel(receave, SessionKey);
                 Response = new EcrResponse(response.ResponseCode);
 
+                // Ok առանց մարմնի՝ ՀԴՄ-ում վճարային համակարգեր չկան, սա սխալ չէ
+                if (response.ResponseCode == EcrResponse.ResponseCodes.Ok && response.ResponseLength == 0)
+                {
+                    return new PaymentSystemsModel { PaymentSystems = new List<PaymentSystem>() };
+                }
                 if (!response.HasResponse)
                 {
-                    SendError(Response.Code, "", response.GetResponseString, requestModel.GetRequestByJson);
+                    SendError(Response.Code, "", requestModel.GetRequestByJson, response.GetResponseString);
                     return null;
                 }
                 receave = new byte[response.ResponseLength];
-                Socket.Receive(receave);
+                ReceiveAll(receave);
                 response.Response = receave;
                 var responce = response.GetResponse<PaymentSystemsModel>();
                 return responce;
@@ -722,25 +890,55 @@ namespace CashReg.Managers
         /// <returns></returns>
         public bool CheckEmark(string emark)
         {
+            if (!IsConnected || !IsOperatorLogin) return false;
+            var validationError = ValidateEmark(emark);
+            if (validationError != null)
+            {
+                // Սխալ կոդը ՀԴՄ-ին չի ուղարկվում
+                Response = new EcrResponse(EcrResponse.ResponseCodes.EcrRequestException);
+                SendError(Response.Code, "CheckEmark: " + validationError);
+                return false;
+            }
             var requestObject = new RequestCheckEmark(++Seq, emark);
-            var requestModel = new EcrRequestModel(OP_CHECK_EMARK, requestObject, PasswordKey);
+            var requestModel = new EcrRequestModel(OP_CHECK_EMARK, requestObject, SessionKey);
             var request = requestModel.GetRequest();
             try
             {
                 Socket.Send(request, request.Length, 0);
                 var receave = new byte[11];
-                Socket.Receive(receave);
-                var response = new EcrResponseModel(receave, PasswordKey);
+                ReceiveAll(receave);
+                var response = new EcrResponseModel(receave, SessionKey);
                 Response = new EcrResponse(response.ResponseCode);
-
-                return response.HasResponse;
+                if (response.HasResponse)
+                {
+                    receave = new byte[response.ResponseLength];
+                    ReceiveAll(receave);
+                }
+                return Response.Code == EcrResponse.ResponseCodes.Ok;
             }
             catch (Exception ex)
             {
-                SendException("GetOperatorsAndDeps: " + ex.Message);
+                SendException("CheckEmark: " + ex.Message);
                 Response = new EcrResponse(EcrResponse.ResponseCodes.UnknownError);
                 return false;
             }
+        }
+
+        /// <summary>
+        /// Ստուգում է eMark կոդը 4.9-ի պահանջներով։ Վերադարձնում է սխալի նկարագրությունը կամ null
+        /// </summary>
+        private static string ValidateEmark(string emark)
+        {
+            if (string.IsNullOrEmpty(emark)) return "eMark կոդը դատարկ է։";
+            if (emark.Length < 29 || emark.Length > 110)
+                return string.Format("eMark կոդը պետք է լինի 29-ից 110 նիշ, այլ ոչ {0}։", emark.Length);
+            foreach (var c in emark)
+            {
+                // Թույլատրված են ASCII 33-126 և ASCII 29 (GS)
+                if ((c < 33 || c > 126) && c != 29)
+                    return string.Format("eMark կոդը պարունակում է անթույլատրելի նիշ (կոդ {0})։", (int)c);
+            }
+            return null;
         }
 
         #endregion

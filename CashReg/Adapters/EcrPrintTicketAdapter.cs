@@ -88,9 +88,8 @@ namespace CashReg
         /// <summary>
         /// 4.5.2 ՀԴՄ վերջին կտրոնի կրկնօրինակի տպում
         /// </summary>
-        /// <param name="getResponse"></param>
-        /// <returns></returns>        
-        public bool PrintReceiptLatestCopy(bool getResponse)
+        /// <returns></returns>
+        public bool PrintReceiptLatestCopy()
         {
             if (EcrSettings == null) { return false; }
             if (!Manager.OperatorLogin())

@@ -1,7 +1,7 @@
 ﻿namespace CashReg.Models
 {
     /// <summary>
-    /// 4.5.5 Կանխիկի մուտք, կանխիկի ելք
+    /// 4.5.8 Կանխիկի մուտք, կանխիկի ելք
     /// </summary>
     public class CashModel
     {
@@ -41,6 +41,7 @@
             seq = seqValue;
             amount = amountValue;
             isCashIn = isCashInValue;
+            this.cashierId = cashierId;
             description = desc;
         }
         #endregion

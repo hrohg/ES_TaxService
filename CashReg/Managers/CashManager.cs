@@ -16,7 +16,7 @@ namespace CashReg.Managers
 
         #region External methods
         /// <summary>
-        /// 4.5.5 Կանխիկի մուտք, կանխիկի ելք
+        /// 4.5.8 Կանխիկի մուտք, կանխիկի ելք
         /// </summary>
         /// <param name="amount"></param>
         /// <param name="isCashIn"></param>
@@ -24,25 +24,27 @@ namespace CashReg.Managers
         /// <returns></returns>
         public bool SetCash(double amount, bool isCashIn, string description)
         {
-            if (!IsConnected) { return false; }
+            if (!IsConnected || !IsOperatorLogin) { return false; }
             var requestObject = new CashModel(++Seq, amount, isCashIn, _ecrCashier.Cashier, description);
-            var request = new EcrRequestModel(OP_PRINT_REPORT, requestObject, SessionKey);
+            var request = new EcrRequestModel(OP_GET_CASH_RECEIPT_WITHDRAWAL, requestObject, SessionKey);
             var requestStream = request.GetRequest();
             try
             {
                 Socket.Send(requestStream, requestStream.Length, 0);
                 var receave = new byte[11];
-                Socket.Receive(receave);
-                var response = new EcrResponseModel(receave, PasswordKey);
+                ReceiveAll(receave);
+                var response = new EcrResponseModel(receave, SessionKey);
                 Response = new Helper.EcrResponse(response.ResponseCode);
-                if (!response.HasResponse) return true;
-                receave = new byte[response.ResponseLength];
-                Socket.Receive(receave);
-                response.Response = receave;
-                return true;
+                if (response.HasResponse)
+                {
+                    receave = new byte[response.ResponseLength];
+                    ReceiveAll(receave);
+                }
+                return Response.Code == Helper.EcrResponse.ResponseCodes.Ok;
             }
             catch (Exception ex)
             {
+                Response = new Helper.EcrResponse(Helper.EcrResponse.ResponseCodes.EcrRequestException);
                 SendException(string.Format("Set Cash exception: IsCashIn:{0} error:{1}", isCashIn, ex.Message));
                 return false;
             }

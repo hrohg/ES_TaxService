@@ -6,7 +6,8 @@ namespace Ecr.Manager.WinForm.Controls
     public partial class SelectDateIntermediateForm : Form
     {
         public DateTime StartDate { get { return DtpStartDate.Value; } set { DtpStartDate.Value = value; } }
-        public DateTime EndDate { get { return DtpEndDate.Value; } set { DtpEndDate.Value = value; } }
+        // Ընտրված օրը ներառվում է ամբողջությամբ՝ մինչև 23:59:59.999, անկախ picker-ում պահված ժամից։
+        public DateTime EndDate { get { return DtpEndDate.Value.Date.AddDays(1).AddMilliseconds(-1); } set { DtpEndDate.Value = value; } }
         public SelectDateIntermediateForm()
         {
             InitializeComponent();

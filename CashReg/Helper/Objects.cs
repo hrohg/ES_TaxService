@@ -22,6 +22,14 @@ namespace CashReg.Helper
     }
 
     /// <summary>
+    /// 4.6 Սարքի ամսաթվի և ժամի ստացման պատասխան
+    /// </summary>
+    public class EcrDateTime
+    {
+        public string dt { get; set; }
+    }
+
+    /// <summary>
     /// 
     /// </summary>
     [Serializable]
@@ -138,12 +146,41 @@ namespace CashReg.Helper
     }
 
 
+    /// <summary>
+    /// 4.6.3 Կտրոնի էջագլխի (headers) կամ էջատակի (footers) մեկ տող։
+    /// Դաշտերի անունները համընկնում են ՀԴՄ-ին ուղարկվող JSON-ի դաշտերի հետ։
+    /// </summary>
     public class ReceiptHeader
     {
-        public int align = 1;
+        /// <summary>
+        /// Տառաչափի նվազագույն արժեքը
+        /// </summary>
+        public const int MinFontSize = 1;
+
+        /// <summary>
+        /// Տառաչափի առավելագույն արժեքը
+        /// </summary>
+        public const int MaxFontSize = 5;
+
+        /// <summary>
+        /// Հավասարեցում՝ 1-ձախ, 2-կենտրոն, 3-աջ (տես <see cref="ReceiptLineAlign"/>)։ Լռելյայն՝ 1։
+        /// </summary>
+        public int align = (int)ReceiptLineAlign.Left;
+
+        /// <summary>
+        /// Թավ տառատեսակ։ Լռելյայն՝ false։
+        /// </summary>
         public bool bold = false;
+
+        /// <summary>
+        /// Տառաչափ (Font size)՝ <see cref="MinFontSize"/>-ից <see cref="MaxFontSize"/> (1-5)։ Լռելյայն՝ 2։
+        /// </summary>
         public int fsize = 2;
-        public string text = "Բարի գալուստ";
+
+        /// <summary>
+        /// Տողի տեքստը։ Պարտադիր է, դատարկ տեքստով տողը չի ուղարկվում ՀԴՄ։
+        /// </summary>
+        public string text = string.Empty;
     }
 
     [Serializable]

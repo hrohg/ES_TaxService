@@ -35,6 +35,31 @@ namespace Ecr.Manager.Managers
         protected EcrAdapterBase EcrAdapter;
         public EcrResponse Result { get; private set; }
 
+        #region Log
+        /// <summary>
+        /// Միացնում է լոգը նշված ֆայլում (լռելյայն անջատված է)։
+        /// Ազդում է ամբողջ պրոցեսի վրա։
+        /// </summary>
+        /// <param name="logFilePath">Լոգ ֆայլի հասցե</param>
+        public void EnableLog(string logFilePath)
+        {
+            EcrLogger.Enable(logFilePath);
+        }
+
+        /// <summary>
+        /// Անջատում է լոգը
+        /// </summary>
+        public void DisableLog()
+        {
+            EcrLogger.Disable();
+        }
+
+        /// <summary>
+        /// true, եթե լոգը միացված է
+        /// </summary>
+        public bool IsLogEnabled { get { return EcrLogger.IsEnabled; } }
+        #endregion Log
+
         public EcrManager(IEcrSettings ecrSettings)
         {
             EcrSettings = ecrSettings;
@@ -42,59 +67,18 @@ namespace Ecr.Manager.Managers
 
         #region Internal Methods
 
-        private Bitmap GetLogo()
-        {
-            try
-            {
-                string path = "../ecr-integration/src/main/resources/logo.bmp";
-                return new Bitmap(path);
-            }
-            catch (Exception)
-            {
-                return null;
-            }
-        }
-
-        private bool SetLogo()
-        {
-            Bitmap image = GetLogo();
-            byte[] bitmapBytes = image != null ? EcrConvert.ImageToByteArray(image) : null;
-            return false;
-        }
-
-        private int GetTicketValue()
-        {
-            var form = new InputForm("Վերադարձի կտրոն");
-            if (form.ShowDialog() == DialogResult.OK) return HgConvert.ToInt32(form.TicketValue);
-            Result = new EcrResponse(ResponseCodes.CanceledByUser);
-            return -1;
-        }
-
         [STAThread]
         private int GetTicketData(string crn)
         {
             var vm = new ReturnTicketViewModel(EcrSettings, crn);
             var returnTicket = new ReturnTicketWindow(vm);
-            if (true == returnTicket.ShowDialog())
-            {
-                Result = new EcrResponse(ResponseCodes.CanceledByUser);
-                if (asyncCallback != null) { asyncCallback(Result.Description); }
-                return (int)Result.Code;
-            }
-            return -1;
+            returnTicket.ShowDialog();
+            // Պատուհանը DialogResult չի դնում, արդյունքը վերցնում ենք ViewModel-ից.
+            // Վերադարձ չի կատարվել՝ օգտագործողը փակել է պատուհանը
+            Result = vm.Result ?? new EcrResponse(ResponseCodes.CanceledByUser);
+            if (asyncCallback != null) { asyncCallback(Result.Description); }
+            return (int)Result.Code;
         }
-        private List<TotalModel> SelectAndPrintReceiptReturnTicket(List<TotalModel> returnItemsList)
-        {
-            if (returnItemsList == null) return null;
-            var selectproductForm = new SelectProductForm(returnItemsList.OrderBy(s => s.rpid).ToList());
-            if (selectproductForm.ShowDialog() != DialogResult.OK)
-            {
-                Result = new EcrResponse(ResponseCodes.CanceledByUser);
-                return null;
-            }
-            return selectproductForm.Products;
-        }
-
         protected void OnError(string message, string title)
         {
             MessageManager.ShowMessage(message, title);
@@ -162,7 +146,8 @@ namespace Ecr.Manager.Managers
         /// <returns></returns>
         public ResponseReceiptModel PrintReceiptTicket(List<IEcrProduct> productItems, IEcrPaid paid, IEcrTickedAdditonalData tickedAdditonalData)
         {
-            if (!string.IsNullOrEmpty(tickedAdditonalData.PartnerTin) && paid.PaidAmount > 0)
+            // tickedAdditonalData-ն կարող է լինել null (օր․՝ Excel-ից տպելիս)՝ լրացուցիչ տվյալներ չկան
+            if (tickedAdditonalData != null && !string.IsNullOrEmpty(tickedAdditonalData.PartnerTin) && paid.PaidAmount > 0)
             {
                 MessageManager.ShowMessage("Իրավաբանական անձանց կանխիկ վաճառքն արգելված է: ՀԴՄ կտրոնի տպումը դադարեցվել է:", "ՀԴՄ կտրոնի տպում");
                 return null;
@@ -171,19 +156,24 @@ namespace Ecr.Manager.Managers
             if (paid.PaidAmountCard.HasValue && paid.PaidAmountCard > 0 && !paid.UseExtPos && paid.PaymentSystem == null)
             {
                 List<PaymentSystem> paymentSystems = GetPaymentSystems();
+                if (Result.Code != ResponseCodes.Ok)
+                {
+                    OnError("ՀԴՄ-ից վճարային համակարգերի ցանկը ստանալ հնարավոր չէ: ՀԴՄ կտրոնի տպումը դադարեցվել է:", "ՀԴՄ կտրոնի տպում");
+                    return null;
+                }
 
                 if (paymentSystems.Count > 1)
                 {
                     PaymentSystemModel paymentSystem = null;
 
                     var paymentSystemModels = SelectItemsManager.SelectItem(paymentSystems);
-                    paymentSystem = paymentSystemModels.FirstOrDefault();
 
                     if (paymentSystemModels == null || !paymentSystemModels.Any())
                     {
                         OnError("Անկանխիկ վճարային համակարգ ընտրված չէ: ՀԴՄ կտրոնի տպումը դադարեցվել է:", "ՀԴՄ կտրոնի տպում");
                         return null;
                     }
+                    paymentSystem = paymentSystemModels.FirstOrDefault();
                     paid.PaymentSystem = paymentSystem != null ? paymentSystem.Code : (int?)null;
                 }
             }
@@ -198,12 +188,12 @@ namespace Ecr.Manager.Managers
         /// 4.5.5 ՀԴՄ վերջին կտրոնի կրկնօրինակի տպում
         /// Այս հրահանգը տպում է վերջին կտրոնի կրկնօրինակը ներառյալ էջագլուխն ու էջատակը:
         /// </summary>
-        /// <param name="getResponse"></param>
+        /// <param name="getResponse">Չի օգտագործվում, պահված է համատեղելիության համար (4.5.5-ը պատասխանի մարմին չունի)</param>
         /// <returns></returns>
         public bool PrintReceiptLatestCopy(bool getResponse = true)
         {
             EcrAdapter = new EcrPrintTicketAdapter(EcrSettings, OnMessage, OnError);
-            var result = ((EcrPrintTicketAdapter)EcrAdapter).PrintReceiptLatestCopy(getResponse);
+            var result = ((EcrPrintTicketAdapter)EcrAdapter).PrintReceiptLatestCopy();
             Result = EcrAdapter.Result;
             return result;
         }
@@ -220,6 +210,8 @@ namespace Ecr.Manager.Managers
             EcrAdapter = new EcrReturnTicketAdapter(EcrSettings, OnMessage, OnError);
             var result = ((EcrReturnTicketAdapter)EcrAdapter).GetReceiptReturnTicket(returnTicketValue, crn ?? EcrSettings.Crn);
             Result = EcrAdapter.Result;
+            // Ադապտերը կապը չի փակում, փակում ենք այստեղ (logout + disconnect)
+            EcrAdapter.Dispose();
             MessageManager.ShowMessage(Result.Description, "ՀԴՄ վերադարձվող կտրոնի ստացում");
             return result;
         }
@@ -231,159 +223,24 @@ namespace Ecr.Manager.Managers
         {
             asyncCallback = callback;
             GetTicketData(EcrSettings.Crn);
-
-
-            //    //var ticketNumber = GetTicketValue();
-            //    //if (ticketNumber == -1) return false;
-            //    if (returnAll != null && returnAll.Value)
-            //    {
-            //        return PrintReceiptReturnTicket(ticketNumber, null, null) != null;
-            //    }
-            //    else
-            //    {
-            //        var returnTicket = GetReceiptReturnTicket(ticketNumber.ToString(), "");
-            //        if (returnTicket == null)
-            //        {
-            //            return false;
-            //        }
-            //        OnError(string.Format("Receiving {0} items", returnTicket.totals.Length));
-            //        var products = SelectAndPrintReceiptReturnTicket(returnTicket.totals.ToList());
-            //        if (products == null) return false;
-            //        ReturnItem[] items = products.Select(i => new ReturnItem(EcrConvert.ConvertToInt(i.rpid), EcrConvert.ConvertToDouble(i.qty))).ToArray();
-            //        //var cashAmountForReturn = selectproductForm.Products.Sum(i => i.P * (1 - (i.DscT == "1" ? HgConvert.ToDecimal(i.Dsc) / 100 : 0)));
-            //        var cashAmountForReturn = products.Sum(i => EcrConvert.ConvertToDouble(i.qty) * EcrConvert.ConvertToDouble(i.p) * (1 - (i.dsct == "1" ? HgConvert.ToDouble(i.dsc) / 100 : 0)));
-            //        return PrintReceiptReturnTicket(ticketNumber, items, new EcrPaid { PartialAmount = cashAmountForReturn, PaidAmountCard = 0 }) != null;
-            //    }
         }
-
-        //public ResponseReceiptModel PrintReceiptReturnTicket(IEcrReturnItem[] returnItemsList, EcrPaid paid)
-        //{
-        //    ResponseReceiptModel responseReceipt = null;
-        //    var ticketNumber = GetTicketValue();
-        //    if (ticketNumber == -1) return null;
-        //    //var server = new ReturnReceiptManager(EcrSettings);
-        //    //server.OnException += OnException;
-        //    //server.OnErrorReceived += OnError;
-        //    //var responseReceipt = server.PrintReturnReceipt(ticketNumber, returnItemsList, paid);
-        //    //ActionCode = server.ResponseCode;
-
-        //    if (Manager.OperatorLogin())
-        //    {
-        //        responseReceipt = Manager.PrintReturnReceipt(ticketNumber, returnItemsList, paid);
-        //        ActionCode = Manager.ResponseCode;
-        //        Manager.Dispose();
-        //    }
-        //    return responseReceipt;
-        //}
 
         /// <summary>
-        /// 4.5.4 ՀԴՄ վերադարձի կտրոնի տպում
+        /// 4.5.7 ՀԴՄ վերադարձի կտրոնի տպում (օգտագործվում է EsMarket-ից)։
+        /// returnItemsList = null՝ ամբողջական վերադարձ, հակառակ դեպքում՝ մասնակի վերադարձ,
+        /// որը ստուգվում է ReturnReceiptManager-ով նախքան ՀԴՄ-ին ուղարկելը։
         /// </summary>
-        /// <param name="ticketNumber"></param>
-        /// <param name="returnItemsList"></param>
-        /// <param name="paid"></param>
+        /// <param name="ticketNumber">Վերադարձվող կտրոնի համար</param>
+        /// <param name="returnItemsList">Վերադարձվող ապրանքներ, null՝ ամբողջական վերադարձ</param>
+        /// <param name="paid">Մասնակի վերադարձի գումարներ</param>
         /// <returns></returns>
-
-        // change  IEcrReturnItem[] returnItemsList
-        public ResponseReceiptModel PrintReceiptReturnTicket(string ticketNumber, IEcrReturnItem[] returnItemsList, EcrPaid paid)
-        {
-
-            EcrReturnTicketAdapter ecrAdapter = null;
-            ReturnReceiptResponseModel ticketData;
-            try
-            {
-                ecrAdapter = new EcrReturnTicketAdapter(EcrSettings, OnMessage, OnError);
-                ticketData = ecrAdapter.GetReceiptReturnTicket(ticketNumber.ToString(), EcrSettings.Crn);
-                //todo:continue
-                //bool isReturnPartly = ticketData.totals.Any(s => returnItemsList.Where(t => t.RpId s.gc);
-            }
-            catch (Exception ex)
-            {
-                MessageManager.ShowMessage(ex.Message, "ՀԴՄ կտրոնի վերադարձ");
-            }
-            finally
-            {
-                if (null != ecrAdapter)
-                {
-                    ecrAdapter.Dispose();
-                    Result = ecrAdapter.Result;
-                }
-            }
-
-            return null;
-        }
-
-        // Check is this used?
         public ResponseReceiptModel PrintReceiptReturnTicket(int ticketNumber, IEcrReturnItem[] returnItemsList, EcrPaid paid)
         {
             EcrReturnTicketAdapter ecrAdapter = new EcrReturnTicketAdapter(EcrSettings, OnMessage, OnError);
             ResponseReceiptModel result = ecrAdapter.PrintReceiptReturnTicket(ticketNumber, returnItemsList, paid);
             Result = ecrAdapter.Result;
-
-            //    ResponseReceiptModel responseReceipt = null;
-            //    //var server = new ReturnReceiptManager(EcrSettings);
-            //    //server.OnException += OnException;
-            //    //server.OnErrorReceived += OnError;
-            //    //var responseReceipt = server.PrintReturnReceipt(ticketNumber, returnItemsList, paid);
-            //    //ActionCode = server.ResponseCode;
-            //    if (Manager.OperatorLogin())
-            //    {
-            //        responseReceipt = Manager.PrintReturnReceipt(ticketNumber, returnItemsList, paid);
-            //        ActionCode = Manager.ResponseCode;
-            //        Manager.Dispose();
-            //    }
-            //    return responseReceipt;
-
             return result;
         }
-
-        /// <summary>
-        /// 4.5.4 ՀԴՄ վերադարձի կտրոնի ստացում/տպում
-        /// </summary>
-        /// <param name="crn"></param>
-        /// <param name="returnAll"></param>
-        /// <returns></returns>        
-        //public bool PrintReceiptReturnTicket(string crn, bool? returnAll = null)
-        //{
-        //    GetTicketData(crn);
-        //    var ticketNumber = GetTicketValue();
-        //    if (ticketNumber == -1) return false;
-        //    if (returnAll != null && returnAll.Value)
-        //    {
-        //        return PrintReceiptReturnTicket(ticketNumber, null, null) != null;
-        //    }
-        //    else
-        //    {
-        //        var returnTicket = GetReceiptReturnTicket(ticketNumber.ToString(), "");
-        //        if (returnTicket == null)
-        //        {
-        //            return false;
-        //        }
-        //        OnError(string.Format("Receiving {0} items", returnTicket.totals.Length));
-        //        var products = SelectAndPrintReceiptReturnTicket(returnTicket.totals.ToList());
-        //        if (products == null) return false;
-        //        ReturnItem[] items = products.Select(i => new ReturnItem(EcrConvert.ConvertToInt(i.rpid), EcrConvert.ConvertToDouble(i.qty))).ToArray();
-        //        //var cashAmountForReturn = selectproductForm.Products.Sum(i => i.P * (1 - (i.DscT == "1" ? HgConvert.ToDecimal(i.Dsc) / 100 : 0)));
-        //        var cashAmountForReturn = products.Sum(i => EcrConvert.ConvertToDouble(i.qty) * EcrConvert.ConvertToDouble(i.p) * (1 - (i.dsct == "1" ? HgConvert.ToDouble(i.dsc) / 100 : 0)));
-        //        return PrintReceiptReturnTicket(ticketNumber, items, new EcrPaid { PartialAmount = cashAmountForReturn, PaidAmountCard = 0 }) != null;
-        //    }
-        //}       
-
-        ///// <summary>
-        ///// 4.5.4 ՀԴՄ վերադարձի կտրոնի տպում
-        ///// </summary>
-        ///// <param name="returnItemsList"></param>
-        ///// <param name="paid"></param>
-        ///// <returns></returns>
-        //public ResponseReceiptModel PrintReceiptReturnTicket(List<TotalModel> returnItemsList, EcrPaid paid)
-        //{
-        //    var products = SelectAndPrintReceiptReturnTicket(returnItemsList);
-        //    if (products == null) return null;
-        //    ReturnItem[] items = returnItemsList.Select(i => new ReturnItem(EcrConvert.ConvertToInt(i.rpid), EcrConvert.ConvertToDouble(i.qty))).ToArray();
-        //    var cashAmountForReturn = returnItemsList.Sum(i => EcrConvert.ConvertToDouble(i.qty) * EcrConvert.ConvertToDouble(i.p) * (1 - (i.dsct == "1" ? HgConvert.ToDouble(i.dsc) / 100 : 0)));
-        //    return new EcrReturnTicketAdapter(EcrSettings).PrintReceiptReturnTicket(items, paid ?? new EcrPaid { PaidAmount = cashAmountForReturn, PaidAmountCard = 0 });
-
-        //}
 
         //todo: unused, untested
 
@@ -415,7 +272,7 @@ namespace Ecr.Manager.Managers
                 return false;
             }
             if (MessageBox.Show("Տվյալները կարդացվել են հաջողությամբ։ \nԴուք ցանկանու՞մ եք տպել " + (invoice.Summ != null ?
-                ((Math.Round(((decimal)invoice.Summ + 5) / 10) * 10) >= invoice.Summ ? (Math.Round(((decimal)invoice.Summ + 5) / 10) * 10) : (decimal)invoice.Summ).ToString("#,###") : "0") +
+                ((Math.Ceiling((decimal)invoice.Summ / 10) * 10) >= invoice.Summ ? (Math.Ceiling((decimal)invoice.Summ / 10) * 10) : (decimal)invoice.Summ).ToString("#,###") : "0") +
                                 " դրամի հսկիչ դրամարկղային կտրոն", "Հարցում", MessageBoxButtons.YesNo,
                 MessageBoxIcon.Question) == DialogResult.Yes)
             {
@@ -428,7 +285,7 @@ namespace Ecr.Manager.Managers
                                     price = s.Price ?? 0,
                                     adgCode = s.HcdCs,
                                 }).ToList(),
-                                new EcrPaid { PaidAmount = invoice.Summ != null ? (int)(Math.Round(((decimal)invoice.Summ + 5) / 10) * 10) : 0 }, tickedAdditonalData);
+                                new EcrPaid { PaidAmount = invoice.Summ != null ? (int)(Math.Ceiling((decimal)invoice.Summ / 10) * 10) : 0 }, tickedAdditonalData);
                     if (Result.Code == ResponseCodes.Ok)
                     {
                         MessageManager.ShowMessage(
@@ -550,6 +407,7 @@ namespace Ecr.Manager.Managers
             var dateIntermediateForm = new SelectDateIntermediateForm();
             if (dateIntermediateForm.ShowDialog() != DialogResult.OK)
             {
+                Result = new EcrResponse(ResponseCodes.CanceledByUser);
                 MessageManager.ShowMessage("Գործողությունն ընդհատվել է օգտագործողի կողմից։", "Գործողության ընդհատում");
                 return false;
             }
@@ -568,10 +426,10 @@ namespace Ecr.Manager.Managers
         /// <summary>
         /// ՀԴՄ X հաշվետվության տպում
         /// </summary>
-        /// <param name="startDate"></param>
-        /// <param name="endDate"></param>
+        /// <param name="startDate">Սկիզբը՝ Unix timestamp միլիվայրկյաններով (EcrConvert.ConvertDatetimeToUnixTimestamp)</param>
+        /// <param name="endDate">Ավարտը՝ Unix timestamp միլիվայրկյաններով (EcrConvert.ConvertDatetimeToUnixTimestamp)</param>
         /// <returns></returns>
-        public bool GetReportX(int startDate, int endDate)
+        public bool GetReportX(long startDate, long endDate)
         {
             return GetReport(ReportType.X, startDate, endDate);
         }
@@ -588,10 +446,10 @@ namespace Ecr.Manager.Managers
         /// <summary>
         /// ՀԴՄ Z հաշվետվության տպում
         /// </summary>
-        /// <param name="startDate"></param>
-        /// <param name="endDate"></param>
+        /// <param name="startDate">Սկիզբը՝ Unix timestamp միլիվայրկյաններով (EcrConvert.ConvertDatetimeToUnixTimestamp)</param>
+        /// <param name="endDate">Ավարտը՝ Unix timestamp միլիվայրկյաններով (EcrConvert.ConvertDatetimeToUnixTimestamp)</param>
         /// <returns></returns>
-        public bool GetReportZ(int startDate, int endDate)
+        public bool GetReportZ(long startDate, long endDate)
         {
             return GetReport(ReportType.Z, startDate, endDate);
         }
@@ -620,19 +478,52 @@ namespace Ecr.Manager.Managers
             Result = ecrAdapter.Result;
             ecrAdapter.Dispose();
 
-            return result.PaymentSystems.ToList();
+            return result != null && result.PaymentSystems != null ? result.PaymentSystems.ToList() : new List<PaymentSystem>();
         }
 
         #region Ecr Configure
-        public bool ConfigureReceiptHeaderFooter()
+        /// <summary>
+        /// 4.6.3 ՀԴՄ էջագլխի և էջատակի կարգավորում
+        /// align: 1-ձախ, 2-կենտրոն, 3-աջ; fsize: 1-5
+        /// </summary>
+        /// <param name="headers">Էջագլխի տողեր</param>
+        /// <param name="footers">Էջատակի տողեր</param>
+        /// <returns></returns>
+        public bool ConfigureReceiptHeaderFooter(List<ReceiptHeader> headers, List<ReceiptHeader> footers)
         {
-            var header = string.Empty;
             EcrAdapter = new EcrConfigAdapter(EcrSettings, OnMessage, OnError);
-            var result = ((EcrConfigAdapter)EcrAdapter).ConfigureReceiptHeaderFooter(header);
+            var result = ((EcrConfigAdapter)EcrAdapter).ConfigureReceiptHeaderFooter(headers, footers);
+            Result = EcrAdapter.Result;
+            return result;
+        }
+
+        /// <summary>
+        /// 4.6.4 ՀԴՄ էջագլխի կարգավորում (Լոգո)
+        /// Նկարը պետք է լինի BMP ձևաչափի և չպարունակի 4 բիտից ավել գույներ
+        /// </summary>
+        /// <param name="bmpBytes">BMP ֆայլի բայթերը</param>
+        /// <returns></returns>
+        public bool ConfigureReceiptLogo(byte[] bmpBytes)
+        {
+            EcrAdapter = new EcrConfigAdapter(EcrSettings, OnMessage, OnError);
+            var result = ((EcrConfigAdapter)EcrAdapter).ConfigureReceiptLogo(bmpBytes);
             Result = EcrAdapter.Result;
             return result;
         }
         #endregion
+
+        /// <summary>
+        /// 4.9 Մեկ eMark կոդի ստուգում
+        /// </summary>
+        /// <param name="emark">eMark կոդ (29-110 նիշ)</param>
+        /// <returns></returns>
+        public bool CheckEmark(string emark)
+        {
+            EcrAdapter = new EcrDataAdapter(EcrSettings, OnMessage, OnError);
+            var result = ((EcrDataAdapter)EcrAdapter).CheckEmark(emark);
+            Result = EcrAdapter.Result;
+            return result;
+        }
 
         #endregion
     }

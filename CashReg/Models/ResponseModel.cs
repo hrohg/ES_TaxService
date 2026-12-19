@@ -23,7 +23,7 @@ namespace CashReg.Models
         public string ProtocolVersion { get { return _protocolVersion[0] + "." + _protocolVersion[1]; } }
         public string SoftwareVersion { get { return _softwareVersion[0] + "." + _softwareVersion[1] + "." + _softwareVersion[2]; } }
         public EcrResponse.ResponseCodes ResponseCode { get { return _responseCode != null ? (EcrResponse.ResponseCodes)EcrConvert.BeByteToInt16(_responseCode) : EcrResponse.ResponseCodes.ResponseIsNull; } }
-        public long ResponseLength { get { return EcrConvert.BeByteToInt16(_responseLength); } }
+        public long ResponseLength { get { return EcrConvert.BeByteToUInt16(_responseLength); } }
         #endregion
         public EcrResponseModel(byte[] key): base(key)
         {

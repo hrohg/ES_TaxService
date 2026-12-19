@@ -33,7 +33,7 @@ namespace CashReg.Managers
             {
                 _manager.Socket.Send(requestStream, requestStream.Length, 0);
                 var receave = new byte[11];
-                _manager.Socket.Receive(receave);
+                _manager.ReceiveAll(receave);
                 var response = new EcrResponseModel(receave, _manager.PasswordKey);
                 _manager.Response = new EcrResponse(response.ResponseCode);
                 return true;

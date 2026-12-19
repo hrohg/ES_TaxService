@@ -11,57 +11,18 @@ namespace ECR.Services.Helper
 {
     public static class ConfigSettings
     {
-        private const string EsMarketAppName = "EsMarket";
-        private const string MemberEcrServiceConfigPath = "EcrS";
-        private const string ConfigFileExtantion = "conf";
-
-        #region Private methods
-        private static string GetLocalAppDataPath()
+        /// <summary>
+        /// Կարդում է ծառայության կոնֆիգը ընդհանուր պահոցից (C:\ProgramData\EsMarket\EcrService).
+        /// Ֆայլը չկա կամ անվավեր է՝ վերադարձնում է դատարկ կոնֆիգ։
+        /// Password-ը և EcrCashier.Pin-ը գաղտնազերծվում են ("dpapi:" նախածանցով),
+        /// բաց տեքստով արժեքներն օգտագործվում են ինչպես կան (հին ֆայլեր)։
+        /// </summary>
+        public static EcrConfig GetEcrConfig(Action<Exception> errorCallback = null)
         {
-            var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), EsMarketAppName);
-            if (Directory.Exists(path)) return path;
-            try
-            {
-                Directory.CreateDirectory(path);
-            }
-            catch (Exception)
-            {
-                return string.Empty;
-            }
-            return path;
-        }
-        private static string GetMemberEcrServiceFilePath(long memberId)
-        {
-            memberId = 0;
-
-            var appDataPath = GetLocalAppDataPath();
-            return string.Format(@"{0}\{1}_{2}.{3}", appDataPath, MemberEcrServiceConfigPath, memberId, ConfigFileExtantion);
-
-        }
-        #endregion
-
-        public static EcrConfig GetEcrConfig()
-        {
-            var memberId = 0;
-            string settingsFilePath = GetMemberEcrServiceFilePath(memberId);
-            if (File.Exists(settingsFilePath))
-            {
-                FileStream fileStream = new FileStream(settingsFilePath, FileMode.Open);
-                try
-                {
-                    XmlSerializer serializer = new XmlSerializer(typeof(EcrConfig));
-                    return (EcrConfig)serializer.Deserialize(fileStream);
-                }
-                catch (Exception)
-                {
-                    return new EcrConfig();
-                }
-                finally
-                {
-                    fileStream.Close();
-                }
-            }
-            return new EcrConfig();
+            var config = EcrServiceConfigStore.Read<EcrConfig>(errorCallback);
+            config.Password = EcrServiceConfigStore.UnprotectSecret(config.Password, errorCallback);
+            config.EcrCashier.Pin = EcrServiceConfigStore.UnprotectSecret(config.EcrCashier.Pin, errorCallback);
+            return config;
         }
     }
 
@@ -75,6 +36,12 @@ namespace ECR.Services.Helper
         public string Ip { get; set; }
         public int Port { get; set; }
         public bool IsActive { get; set; }
+
+        /// <summary>
+        /// Միացնում է ծառայության լոգը՝ արժեքը լոգ ֆայլի հասցեն է։
+        /// Բացակայում է կամ դատարկ է՝ լոգն անջատված է (լռելյայն)։
+        /// </summary>
+        public string EnableLog { get; set; }
 
         #endregion //External properties
 

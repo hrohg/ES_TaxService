@@ -23,6 +23,14 @@ namespace CashReg.Helper
             var result = BitConverter.ToInt16(buffer, 0);
             return result;
         }
+        /// <summary>
+        /// Big-endian 2 բայթ → առանց նշանի թիվ (0-65535), երկարությունների համար
+        /// </summary>
+        public static int BeByteToUInt16(byte[] value)
+        {
+            if (value == null || value.Length < 2) return 0;
+            return (value[0] << 8) | value[1];
+        }
         public static Int16 LittleEndianByteToInt16(byte[] value)
         {
             byte[] buffer = new byte[value.Count()];

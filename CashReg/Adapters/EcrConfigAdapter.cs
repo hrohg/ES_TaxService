@@ -1,5 +1,7 @@
-﻿using CashReg.Interfaces;
+﻿using CashReg.Helper;
+using CashReg.Interfaces;
 using System;
+using System.Collections.Generic;
 
 namespace CashReg.Adapters
 {
@@ -15,33 +17,45 @@ namespace CashReg.Adapters
         /// <summary>
         /// 4.6.3 ՀԴՄ էջագլխի և էջատակի կարգավորում
         /// </summary>
-        public bool ConfigureReceiptHeaderFooter(string header)
+        public bool ConfigureReceiptHeaderFooter(IEnumerable<ReceiptHeader> headers, IEnumerable<ReceiptHeader> footers)
         {
             bool pr = false;
-            if (!Manager.OperatorLogin())
+            try
             {
-                pr = Manager.ConfigureReceiptHeader();
+                if (Manager.OperatorLogin())
+                {
+                    pr = Manager.ConfigureReceiptHeaderFooter(headers, footers);
+                }
+            }
+            finally
+            {
                 Result = Manager.Response;
                 Manager.Dispose();
             }
-            else
-            {
-                Result = Manager.Response;
-                Manager.Dispose();
-                return false;
-            }
-
             return pr;
         }
 
         /// <summary>
         /// 4.6.4 ՀԴՄ էջագլխի կարգավորում (Լոգո)
         /// </summary>
-        /// <param name="header"></param>
+        /// <param name="bmpBytes">BMP ֆայլի բայթերը (առավելագույնը 4 բիտ գույն)</param>
         /// <returns></returns>
-        public bool ConfigureReceiptLogo(string header)
+        public bool ConfigureReceiptLogo(byte[] bmpBytes)
         {
-            return false;
+            bool pr = false;
+            try
+            {
+                if (Manager.OperatorLogin())
+                {
+                    pr = Manager.ConfigureReceiptLogo(bmpBytes);
+                }
+            }
+            finally
+            {
+                Result = Manager.Response;
+                Manager.Dispose();
+            }
+            return pr;
         }
 
         /// <summary>
@@ -50,19 +64,18 @@ namespace CashReg.Adapters
         public bool EcrSyncronization()
         {
             bool pr = false;
-            if (!Manager.OperatorLogin())
+            try
             {
-                pr = Manager.SyncEcr();
+                if (Manager.OperatorLogin())
+                {
+                    pr = Manager.SyncEcr();
+                }
+            }
+            finally
+            {
                 Result = Manager.Response;
                 Manager.Dispose();
             }
-            else
-            {
-                Result = Manager.Response;
-                Manager.Dispose();
-                return false;
-            }
-
             return pr;
         }        
         #endregion

@@ -23,6 +23,25 @@ namespace Ecr.Manager.Interfaces
         #endregion Events
 
         EcrResponse Result { get; }
+
+        #region Log
+        /// <summary>
+        /// Միացնում է լոգը նշված ֆայլում (լռելյայն անջատված է)։
+        /// Ազդում է ամբողջ պրոցեսի վրա։
+        /// </summary>
+        /// <param name="logFilePath">Լոգ ֆայլի հասցե</param>
+        void EnableLog(string logFilePath);
+
+        /// <summary>
+        /// Անջատում է լոգը
+        /// </summary>
+        void DisableLog();
+
+        /// <summary>
+        /// true, եթե լոգը միացված է
+        /// </summary>
+        bool IsLogEnabled { get; }
+        #endregion Log
         #region Connections
 
         /// <summary>
@@ -57,7 +76,7 @@ namespace Ecr.Manager.Interfaces
         /// <summary>
         /// ՀԴՄ վերջին կտրոնի կրկնօրինակի տպում
         /// </summary>
-        /// <param name="getResponse"></param>
+        /// <param name="getResponse">Չի օգտագործվում, պահված է համատեղելիության համար (4.5.5-ը պատասխանի մարմին չունի)</param>
         /// <returns></returns>
         bool PrintReceiptLatestCopy(bool getResponse = true);
         #endregion
@@ -121,10 +140,10 @@ namespace Ecr.Manager.Interfaces
         /// <summary>
         /// ՀԴՄ X հաշվետվության տպում
         /// </summary>
-        /// <param name="startDate"></param>
-        /// <param name="endDate"></param>
+        /// <param name="startDate">Սկիզբը՝ Unix timestamp միլիվայրկյաններով (EcrConvert.ConvertDatetimeToUnixTimestamp)</param>
+        /// <param name="endDate">Ավարտը՝ Unix timestamp միլիվայրկյաններով (EcrConvert.ConvertDatetimeToUnixTimestamp)</param>
         /// <returns></returns>
-        bool GetReportX(int startDate, int endDate);
+        bool GetReportX(long startDate, long endDate);
 
         /// <summary>
         /// ՀԴՄ Z հաշվետվության տպում
@@ -135,10 +154,10 @@ namespace Ecr.Manager.Interfaces
         /// <summary>
         /// ՀԴՄ Z հաշվետվության տպում
         /// </summary>
-        /// <param name="startDate"></param>
-        /// <param name="endDate"></param>
+        /// <param name="startDate">Սկիզբը՝ Unix timestamp միլիվայրկյաններով (EcrConvert.ConvertDatetimeToUnixTimestamp)</param>
+        /// <param name="endDate">Ավարտը՝ Unix timestamp միլիվայրկյաններով (EcrConvert.ConvertDatetimeToUnixTimestamp)</param>
         /// <returns></returns>
-        bool GetReportZ(int startDate, int endDate);
+        bool GetReportZ(long startDate, long endDate);
         #endregion
 
         #region Cash receipts or withdrawal
@@ -188,6 +207,30 @@ namespace Ecr.Manager.Interfaces
         /// </summary>
         /// <returns></returns>
         List<PaymentSystem> GetPaymentSystems();
+
+        /// <summary>
+        /// 4.6.3 ՀԴՄ էջագլխի և էջատակի կարգավորում
+        /// align: 1-ձախ, 2-կենտրոն, 3-աջ; fsize: 1-5
+        /// </summary>
+        /// <param name="headers">Էջագլխի տողեր</param>
+        /// <param name="footers">Էջատակի տողեր</param>
+        /// <returns></returns>
+        bool ConfigureReceiptHeaderFooter(List<ReceiptHeader> headers, List<ReceiptHeader> footers);
+
+        /// <summary>
+        /// 4.6.4 ՀԴՄ էջագլխի կարգավորում (Լոգո)
+        /// Նկարը պետք է լինի BMP ձևաչափի և չպարունակի 4 բիտից ավել գույներ
+        /// </summary>
+        /// <param name="bmpBytes">BMP ֆայլի բայթերը</param>
+        /// <returns></returns>
+        bool ConfigureReceiptLogo(byte[] bmpBytes);
+
+        /// <summary>
+        /// 4.9 Մեկ eMark կոդի ստուգում
+        /// </summary>
+        /// <param name="emark">eMark կոդ (29-110 նիշ)</param>
+        /// <returns></returns>
+        bool CheckEmark(string emark);
 
         #endregion Ecr data
     }

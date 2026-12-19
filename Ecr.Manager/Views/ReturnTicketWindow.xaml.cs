@@ -13,11 +13,9 @@ namespace Ecr.Manager.Views
         {
             InitializeComponent();
             DataContext = viewModel;
-        }
-
-        private void OkButton_Click(object sender, RoutedEventArgs e)
-        {
-            this.Close();
+            // «Հաստատել»-ը պատուհանը փակում է միայն հարցումն ուղարկելուց հետո.
+            // ստուգման սխալի դեպքում պատուհանը մնում է բաց
+            if (viewModel != null) viewModel.CloseRequested += (s, e) => Close();
         }
 
         private void CancelButton_Click(object sender, RoutedEventArgs e)

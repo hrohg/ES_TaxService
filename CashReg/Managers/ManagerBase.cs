@@ -97,8 +97,7 @@ namespace CashReg.Managers
         }
         public static void OnLog(string message)
         {
-            var logPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "EcrLog.txt");
-            File.AppendAllLines(logPath, new[] { DateTime.Now + " " + message });
+            EcrLogger.Log(message);
         }
         #endregion
 
@@ -160,7 +159,9 @@ namespace CashReg.Managers
             }
             catch (Exception ex)
             {
-                OnException(ex.Message);
+                // SendException-ը ստուգում է event-ը null-ի համար և սխալն ուղարկում է callback-ով
+                Response = new EcrResponse(EcrResponse.ResponseCodes.NetworkConnectionError);
+                SendException("Connect: " + ex.Message);
                 return false;
             }
         }
@@ -191,6 +192,22 @@ namespace CashReg.Managers
                 IsConnected = false;
             }
 
+        }
+
+        /// <summary>
+        /// Socket-ից կարդում է ճիշտ buffer.Length բայթ։ TCP-ն պատասխանը կարող է ուղարկել մի քանի մասով։
+        /// Եթե կապը փակվում է, կարդալը դադարում է, իսկ բուֆերի մնացած մասը մնում է զրոներով (նախկին վարքագիծը)։
+        /// </summary>
+        /// <param name="buffer"></param>
+        public void ReceiveAll(byte[] buffer)
+        {
+            var received = 0;
+            while (received < buffer.Length)
+            {
+                var read = Socket.Receive(buffer, received, buffer.Length - received, SocketFlags.None);
+                if (read == 0) break;
+                received += read;
+            }
         }
         #endregion
 

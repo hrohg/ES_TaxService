@@ -30,13 +30,18 @@ namespace CashReg.Adapters
         public string GetEcrDateTime()
         {
             string dateTime = null;
-            if (Manager.OperatorLogin())
+            try
             {
-                Manager.Connect();
-                dateTime = Manager.GetEcrDateTime();
+                if (Manager.OperatorLogin())
+                {
+                    dateTime = Manager.GetEcrDateTime();
+                }
             }
-            Manager.Dispose();
-            Result = Manager.Response;
+            finally
+            {
+                Result = Manager.Response;
+                Manager.Dispose();
+            }
             return dateTime;
         }
 
@@ -65,6 +70,30 @@ namespace CashReg.Adapters
                 Manager.Dispose();
             }
             return paymentSystems;
+        }
+
+        /// <summary>
+        /// 4.9 Մեկ eMark կոդի ստուգում
+        /// (պահանջվում է ընթացիկ սեսիա)։
+        /// </summary>
+        /// <param name="emark"></param>
+        /// <returns></returns>
+        public bool CheckEmark(string emark)
+        {
+            bool pr = false;
+            try
+            {
+                if (Manager.OperatorLogin())
+                {
+                    pr = Manager.CheckEmark(emark);
+                }
+            }
+            finally
+            {
+                Result = Manager.Response;
+                Manager.Dispose();
+            }
+            return pr;
         }
     }
 }
