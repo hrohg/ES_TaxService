@@ -27,6 +27,12 @@ namespace CashReg.Managers
         #endregion Constants
 
         #region Contructors
+        /// <summary>
+        /// Ստեղծում է վերադարձի մենեջերը
+        /// </summary>
+        /// <param name="ecrSettings">ՀԴՄ կարգավորումներ</param>
+        /// <param name="errorCallBack">Callback ՀԴՄ սխալների համար</param>
+        /// <param name="exceptionCallBack">Callback ներքին սխալների համար</param>
         public ReturnReceiptManager(IEcrSettings ecrSettings, Action<string> errorCallBack, Action<string> exceptionCallBack)
             : base(ecrSettings, errorCallBack, exceptionCallBack)
         {
@@ -346,9 +352,21 @@ namespace CashReg.Managers
     /// </summary>
     public class ReturnAmounts
     {
+        /// <summary>
+        /// Վերադարձվող ընդհանուր գումարը
+        /// </summary>
         public double Total { get; set; }
+        /// <summary>
+        /// Անկանխիկ վերադարձվող մասը
+        /// </summary>
         public double Card { get; set; }
+        /// <summary>
+        /// Կանխիկ վերադարձվող մասը
+        /// </summary>
         public double Cash { get; set; }
+        /// <summary>
+        /// Կանխավճարից (ppu) վերադարձվող մասը
+        /// </summary>
         public double PrePayment { get; set; }
     }
 }

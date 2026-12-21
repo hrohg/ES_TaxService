@@ -19,6 +19,9 @@ namespace CashReg.Interfaces
         [JsonProperty("quantity")]
         double Quantity { get; }
 
+        /// <summary>
+        /// Վերադարձվող ապրանքի emark կոդերը (ՀԴՄ-ին չեն ուղարկվում)
+        /// </summary>
         [JsonIgnore]
         string[] Emarks { get; set; }
     }

@@ -4,10 +4,19 @@ using CashReg.Models;
 
 namespace CashReg.Managers
 {
+    /// <summary>
+    /// 4.5.8 Կանխիկի մուտքի և ելքի մենեջեր
+    /// </summary>
     public class CashManager : RequestsManager
     {
 
         #region Constructors
+        /// <summary>
+        /// Ստեղծում է մենեջերը և անմիջապես կատարում օպերատորի մուտք
+        /// </summary>
+        /// <param name="settings">ՀԴՄ կարգավորումներ</param>
+        /// <param name="errorCallBack">Callback ՀԴՄ սխալների համար</param>
+        /// <param name="exceptionCallBack">Callback ներքին սխալների համար</param>
         public CashManager(IEcrSettings settings, Action<string> errorCallBack, Action<string> exceptionCallBack) : base(settings, errorCallBack, exceptionCallBack)
         {
             OperatorLogin();

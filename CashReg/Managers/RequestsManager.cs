@@ -9,24 +9,42 @@ using Newtonsoft.Json;
 namespace CashReg.Managers
 {
     /// <summary>
-    /// 
+    /// ՀԴՄ արձանագրության հարցումները (4.5–4.6). օպերատորի մուտք և ելք, կտրոններ, տվյալներ, կարգավորումներ
     /// </summary>
     public class RequestsManager : ManagerBase
     {
         #region protected ObjectMapper mapper;
 
+        /// <summary>
+        /// Գանձապահը (համար և PIN), որով կատարվում է օպերատորի մուտքը
+        /// </summary>
         protected readonly IEcrCashier _ecrCashier;
+        /// <summary>
+        /// Գանձապահի բաժինը կարգավորումներից
+        /// </summary>
         protected readonly IEcrDepartment _cashierDepartment;
         #endregion
 
         #region External properties
+        /// <summary>
+        /// true, եթե օպերատորի մուտքը հաջողվել է և սեսիայի բանալին ստացված է
+        /// </summary>
         public bool IsOperatorLogin { get; private set; }
         #endregion
 
         #region Constructors
+        /// <summary>
+        /// Դատարկ մենեջեր՝ առանց կարգավորումների
+        /// </summary>
         public RequestsManager()
             : base()
         { }
+        /// <summary>
+        /// Ստեղծում է մենեջերը։ Կարգավորումների կամ գանձապահի բացակայության դեպքում Response-ում գրում է EcrSettingsError կամ EcrCashierSettingsError
+        /// </summary>
+        /// <param name="ecrSettings">ՀԴՄ կարգավորումներ</param>
+        /// <param name="errorCallBack">Callback ՀԴՄ սխալների համար</param>
+        /// <param name="exceptionCallBack">Callback ներքին սխալների համար</param>
         public RequestsManager(IEcrSettings ecrSettings, Action<string> errorCallBack, Action<string> exceptionCallBack)
             : base(ecrSettings, errorCallBack, exceptionCallBack)
         {
@@ -45,6 +63,9 @@ namespace CashReg.Managers
         #endregion //Constructors
 
         #region Destructors
+        /// <summary>
+        /// Կատարում է օպերատորի ելք (եթե ՀԴՄ-ն արդեն չի անջատել կապը) և փակում կապը
+        /// </summary>
         public override void Dispose()
         {
             if (IsOperatorLogin && Response != null && EcrResponse.IsConnectionClosedByEcr(Response.Code))
@@ -112,6 +133,11 @@ namespace CashReg.Managers
         #region External methods
 
         #region Socket send receive method
+        /// <summary>
+        /// Ուղարկում է հարցումը socket-ով
+        /// </summary>
+        /// <param name="requestStream">Հարցման բայթերը</param>
+        /// <returns>false, եթե ուղարկումը ձախողվել է</returns>
         public bool TrySendRequest(byte[] requestStream)
         {
             try
@@ -124,6 +150,11 @@ namespace CashReg.Managers
                 return false;
             }
         }
+        /// <summary>
+        /// Կարդում է ճիշտ len բայթ socket-ից
+        /// </summary>
+        /// <param name="len">Բայթերի քանակը (լռելյայն՝ պատասխանի 11 բայթանոց գլխագիրը)</param>
+        /// <returns>Բայթերը կամ null սխալի դեպքում</returns>
         public byte[] TryReceiveResponse(long len = 11)
         {
             try
@@ -137,6 +168,10 @@ namespace CashReg.Managers
                 return null;
             }
         }
+        /// <summary>
+        /// Կազմում է կապի ստուգման հարցումը (ներքին կոդ 202), կոդավորված գաղտնաբառի բանալիով
+        /// </summary>
+        /// <returns>Հարցման բայթերը</returns>
         public byte[] GetCheckEcrConnectionRequest()
         {
             var request = new EcrRequestModel((byte)EcrExecuiteActions.CheckEcrConnection, null, PasswordKey);
@@ -149,6 +184,11 @@ namespace CashReg.Managers
         //    var value = response.GetResponse<T>();
         //    return value;
         //}
+        /// <summary>
+        /// Պատասխանի գլխագրից վերցնում է կոդը
+        /// </summary>
+        /// <param name="responseStream">Պատասխանի բայթերը կամ null</param>
+        /// <returns>Արդյունքը. null-ի դեպքում՝ UNKNOWN_RESPONSE_CODE</returns>
         public EcrResponse GetResponce(byte[] responseStream)
         {
             var responceCode = EcrResponse.ResponseCodes.UnknownError;
@@ -163,6 +203,9 @@ namespace CashReg.Managers
         }
         #endregion Request method
 
+        /// <summary>
+        /// Ուղարկում է կապի ստուգման հարցումը և արդյունքը գրում Response-ում (կապ չլինելու դեպքում՝ NetworkConnectionError)
+        /// </summary>
         public void TryCheckEcrConnection()
         {
             if (!IsConnected)

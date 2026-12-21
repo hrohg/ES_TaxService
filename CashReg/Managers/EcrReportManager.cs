@@ -4,6 +4,9 @@ using System;
 
 namespace CashReg.Managers
 {
+    /// <summary>
+    /// 4.6.2 ՀԴՄ հաշվետվության (X, Z) տպում՝ արդեն մուտք գործած RequestsManager-ի միջոցով
+    /// </summary>
     public class EcrReportManager
     {
         #region Internal properies
@@ -14,6 +17,13 @@ namespace CashReg.Managers
         #endregion //Internal proerpties
 
         #region Constructors
+        /// <summary>
+        /// Ստեղծում է հաշվետվության մենեջերը
+        /// </summary>
+        /// <param name="reportType">Հաշվետվության տեսակը</param>
+        /// <param name="startDate">Սկիզբը (Unix ժամանակ)</param>
+        /// <param name="endDate">Ավարտը (Unix ժամանակ)</param>
+        /// <param name="manager">Մենեջերը, որով օպերատորը մուտք է գործել</param>
         public EcrReportManager(ReportType reportType, long startDate, long endDate, RequestsManager manager)
         {
             _reportType = reportType;
@@ -25,6 +35,10 @@ namespace CashReg.Managers
         #endregion //Constructors
 
         #region External methods
+        /// <summary>
+        /// Ուղարկում է հաշվետվության հարցումը և արդյունքը գրում մենեջերի Response-ում։ Սխալի դեպքում ցույց է տալիս MessageBox
+        /// </summary>
+        /// <returns>false, եթե օպերատորը մուտք չի գործել կամ ուղարկումը ձախողվել է</returns>
         public bool GetReport()
         {
             if (_manager==null || !_manager.IsOperatorLogin) {return false;}
@@ -46,6 +60,10 @@ namespace CashReg.Managers
             }
         }
 
+        /// <summary>
+        /// Կազմում է հաշվետվության հարցումը (seq-ը մեծացնելով), կոդավորված սեսիայի բանալիով
+        /// </summary>
+        /// <returns>Հարցման բայթերը</returns>
         public byte[] GetRequestStream()
         {
             var requestObject = new EcrReportRequestModel(++_manager.Seq, _reportType, _startDate, _endDate);

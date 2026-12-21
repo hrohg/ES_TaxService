@@ -1,5 +1,8 @@
 ﻿namespace CashReg.Interfaces
 {
+    /// <summary>
+    /// Կտրոնի լրացուցիչ տվյալներ (գնորդի ՀՎՀՀ, emark կոդեր)
+    /// </summary>
     public interface IEcrTickedAdditonalData
     {
         /// <summary>
