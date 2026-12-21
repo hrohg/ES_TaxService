@@ -116,6 +116,17 @@ namespace Ecr.Manager.Interfaces
         ResponseReceiptModel PrintReceiptReturnTicket(int returnTicketValue, IEcrReturnItem[] returnItemsList, EcrPaid paid);
 
         /// <summary>
+        /// 4.5.7 ՀԴՄ վերադարձի կտրոնի տպում արդեն ստացված կտրոնով (GetReceiptReturnTicket)՝
+        /// առանց 4.5.6-ը կրկին ուղարկելու։ Վերադարձվող կտրոնի համարը վերցվում է ticket.rseq-ից։
+        /// </summary>
+        /// <param name="returnTicketValue">Վերադարձվող կտրոնի համար (օգտագործվում է, եթե ticket-ը null է)</param>
+        /// <param name="returnItemsList">Վերադարձվող ապրանքներ, null՝ ամբողջական վերադարձ</param>
+        /// <param name="paid">Մասնակի վերադարձի գումարներ</param>
+        /// <param name="ticket">Արդեն ստացված կտրոնը, null՝ կտրոնը կստացվի ՀԴՄ-ից</param>
+        /// <returns></returns>
+        ResponseReceiptModel PrintReceiptReturnTicket(int returnTicketValue, IEcrReturnItem[] returnItemsList, EcrPaid paid, IReturnReceiptResponseModel ticket);
+
+        /// <summary>
         /// ՀԴՄ կտրոնի տպում Excel ֆայլից
         /// </summary>
         /// <param name="filePath"></param>

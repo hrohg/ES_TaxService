@@ -304,8 +304,24 @@ namespace Ecr.Manager.Managers
         /// <returns></returns>
         public ResponseReceiptModel PrintReceiptReturnTicket(int ticketNumber, IEcrReturnItem[] returnItemsList, EcrPaid paid)
         {
+            return PrintReceiptReturnTicket(ticketNumber, returnItemsList, paid, null);
+        }
+
+        /// <summary>
+        /// 4.5.7 ՀԴՄ վերադարձի կտրոնի տպում արդեն ստացված կտրոնով (GetReceiptReturnTicket)։
+        /// Մասնակի վերադարձը ստուգվում է փոխանցված կտրոնով՝ առանց 4.5.6-ը ՀԴՄ-ին կրկին ուղարկելու,
+        /// իսկ վերադարձվող կտրոնի համարը վերցվում է կտրոնի rseq-ից (ինչպես վերադարձի պատուհանում)։
+        /// </summary>
+        /// <param name="ticketNumber">Վերադարձվող կտրոնի համար (օգտագործվում է, եթե ticket-ը null է)</param>
+        /// <param name="returnItemsList">Վերադարձվող ապրանքներ, null՝ ամբողջական վերադարձ</param>
+        /// <param name="paid">Մասնակի վերադարձի գումարներ</param>
+        /// <param name="ticket">Նույն համարով արդեն ստացված կտրոնը, null՝ կտրոնը կստացվի ՀԴՄ-ից</param>
+        /// <returns></returns>
+        public ResponseReceiptModel PrintReceiptReturnTicket(int ticketNumber, IEcrReturnItem[] returnItemsList, EcrPaid paid, IReturnReceiptResponseModel ticket)
+        {
+            var returnTicketId = ticket != null ? (int)ticket.rseq : ticketNumber;
             EcrReturnTicketAdapter ecrAdapter = new EcrReturnTicketAdapter(EcrSettings, OnMessage, OnError);
-            ResponseReceiptModel result = ecrAdapter.PrintReceiptReturnTicket(ticketNumber, returnItemsList, paid);
+            ResponseReceiptModel result = ecrAdapter.PrintReceiptReturnTicket(returnTicketId, returnItemsList, paid, null, ticket);
             Result = ecrAdapter.Result;
             return result;
         }
