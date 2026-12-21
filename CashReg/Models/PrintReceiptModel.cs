@@ -39,6 +39,7 @@ namespace CashReg.Models
         public double prePaymentAmount { get; set; }
 
         /// <summary>
+        /// 1 – Պարզ կտրոն (բաժնով)
         /// 2 – Ապրանքներ ռեժիմ
         /// 3 - Կանխավճար
         /// </summary>

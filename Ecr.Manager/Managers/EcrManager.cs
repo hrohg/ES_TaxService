@@ -197,6 +197,46 @@ namespace Ecr.Manager.Managers
         }
 
         /// <summary>
+        /// 4.5.4 ՀԴՄ պարզ կտրոնի տպում (mode = 1)՝ բաժնով, առանց ապրանքների։
+        /// Գումարները փոխանցվում են paid-ի դաշտերով (կանխիկ, անկանխիկ, մասնակի վճարում, կանխավճարի օգտագործում)։
+        /// </summary>
+        /// <param name="dep">ՀԴՄ-ի բաժնի համարը, null՝ վերցվում է կարգավորումների գանձապահի բաժինը (CashierDepartment)</param>
+        /// <param name="paid">Վճարված գումարները և վճարային համակարգը</param>
+        /// <param name="partnerTin">Գնորդի ՀՎՀՀ կամ null</param>
+        /// <returns>ՀԴՄ-ի պատասխանը կամ null՝ սխալի կամ դադարեցման դեպքում</returns>
+        public ResponseReceiptModel PrintSimpleTicket(int? dep, IEcrPaid paid, string partnerTin)
+        {
+            if (paid == null)
+            {
+                return null;
+            }
+
+            var department = dep ?? (EcrSettings != null && EcrSettings.CashierDepartment != null ? EcrSettings.CashierDepartment.Id : (int?)null);
+            if (department == null)
+            {
+                Result = new EcrResponse(EcrResponse.ResponseCodes.EcrRequestException);
+                MessageManager.ShowMessage("Պարզ կտրոնի բաժինը նշված չէ, և կարգավորումներում գանձապահի բաժին չկա: Պարզ կտրոնի տպումը դադարեցվել է:", "Պարզ կտրոնի տպում");
+                return null;
+            }
+
+            if (!string.IsNullOrEmpty(partnerTin) && paid.PaidAmount > 0)
+            {
+                MessageManager.ShowMessage("Իրավաբանական անձանց կանխիկ վաճառքն արգելված է: Պարզ կտրոնի տպումը դադարեցվել է:", "Պարզ կտրոնի տպում");
+                return null;
+            }
+
+            if (!TrySelectPaymentSystem(paid, "Պարզ կտրոնի տպում"))
+            {
+                return null;
+            }
+
+            EcrAdapter = new EcrPrintTicketAdapter(EcrSettings, OnMessage, OnError);
+            var result = ((EcrPrintTicketAdapter)EcrAdapter).PrintSimpleTicket(department.Value, paid, partnerTin);
+            Result = EcrAdapter.Result;
+            return result;
+        }
+
+        /// <summary>
         /// Կանխավճարի կտրոնի պատուհանի ցուցադրում (4.5.4, mode = 3)՝ գումարները մուտքագրելու համար։
         /// ՀՎՀՀ-ն նախապես լրացվում է փոխանցված արժեքով, useExtPos-ը և վճարային համակարգը վերցվում են paid-ից։
         /// Պատուհանը փակվում է հաջող տպումից կամ «Չեղարկել»-ից հետո։

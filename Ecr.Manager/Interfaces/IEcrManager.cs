@@ -83,6 +83,14 @@ namespace Ecr.Manager.Interfaces
         /// <returns>ՀԴՄ-ի պատասխանը կամ null՝ սխալի, դադարեցման կամ չեղարկման դեպքում</returns>
         ResponseReceiptModel PrintPrepaymentTicket(IEcrPaid paid, string partnerTin);
         /// <summary>
+        /// ՀԴՄ պարզ կտրոնի տպում (mode = 1)՝ բաժնով, առանց ապրանքների։
+        /// </summary>
+        /// <param name="dep">ՀԴՄ-ի բաժնի համարը, null՝ վերցվում է կարգավորումների գանձապահի բաժինը</param>
+        /// <param name="paid">Վճարված գումարները և վճարային համակարգը</param>
+        /// <param name="partnerTin">Գնորդի ՀՎՀՀ կամ null</param>
+        /// <returns>ՀԴՄ-ի պատասխանը կամ null՝ սխալի կամ դադարեցման դեպքում</returns>
+        ResponseReceiptModel PrintSimpleTicket(int? dep, IEcrPaid paid, string partnerTin);
+        /// <summary>
         /// ՀԴՄ վերջին կտրոնի կրկնօրինակի տպում
         /// </summary>
         /// <param name="getResponse">Չի օգտագործվում, պահված է համատեղելիության համար (4.5.5-ը պատասխանի մարմին չունի)</param>

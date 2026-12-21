@@ -346,7 +346,54 @@ namespace CashReg.Managers
         }
 
         /// <summary>
-        /// Կտրոնի տպման հարցման ուղարկում ՀԴՄ և պատասխանի ստացում (ապրանքներով կամ կանխավճարի կտրոն)
+        /// 4.5.4 Պարզ կտրոնի տպում (mode = 1, պահանջվում է ընթացիկ սեսիա)
+        /// Կտրոնը ապրանքներ և emark կոդեր չի պարունակում. վաճառքը գրանցվում է նշված բաժնով,
+        /// իսկ գումարը փոխանցվում է paid-ի դաշտերով (կանխիկ, անկանխիկ, մասնակի վճարում, կանխավճարի օգտագործում)։
+        /// </summary>
+        /// <param name="dep">ՀԴՄ-ի բաժնի համարը</param>
+        /// <param name="paid">Վճարված գումարները և վճարային համակարգը</param>
+        /// <param name="partnerTin">Գնորդի ՀՎՀՀ կամ null</param>
+        /// <returns>ՀԴՄ-ի պատասխանը կամ null՝ սխալի դեպքում</returns>
+        public ResponseReceiptModel PrintSimpleTicket(int dep, IEcrPaid paid, string partnerTin)
+        {
+            if (paid == null)
+            {
+                return null;
+            }
+            if (dep <= 0)
+            {
+                Response = new EcrResponse(EcrResponse.ResponseCodes.EcrRequestException);
+                SendError(Response.Code, "PrintSimpleTicket: Բաժնի համարը պետք է լինի դրական:");
+                return null;
+            }
+            var cash = paid.PaidAmount ?? 0;
+            var card = paid.PaidAmountCard ?? 0;
+            var partial = paid.PartialAmount ?? 0;
+            var prePayment = paid.PrePaymentAmount ?? 0;
+            if (cash < 0 || card < 0 || partial < 0 || prePayment < 0 || cash + card + partial + prePayment <= 0)
+            {
+                Response = new EcrResponse(EcrResponse.ResponseCodes.EcrRequestException);
+                SendError(Response.Code, "PrintSimpleTicket: Կտրոնի գումարը պետք է լինի դրական, իսկ վճարման գումարները՝ ոչ բացասական:");
+                return null;
+            }
+            var requestObject = new RequestPrintReceiptModel(++Seq)
+            {
+                paidAmount = cash,
+                paidAmountCard = card,
+                partialAmount = partial,
+                prePaymentAmount = prePayment,
+                mode = (int)InvoiceMode.SimpleMode,
+                dep = dep,
+                useExtPOS = paid.UseExtPos,
+                PaymentSystem = paid.PaymentSystem,
+                partnerTin = string.IsNullOrWhiteSpace(partnerTin) ? null : partnerTin.Trim(),
+                eMarks = null,
+            };
+            return SendPrintReceiptRequest(requestObject);
+        }
+
+        /// <summary>
+        /// Կտրոնի տպման հարցման ուղարկում ՀԴՄ և պատասխանի ստացում (ապրանքներով, կանխավճարի կամ պարզ կտրոն)
         /// </summary>
         private ResponseReceiptModel SendPrintReceiptRequest(RequestPrintReceiptModel requestObject)
         {

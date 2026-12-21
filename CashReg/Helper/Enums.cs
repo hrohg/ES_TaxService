@@ -192,6 +192,7 @@ namespace CashReg.Helper
 
     public enum InvoiceMode
     {
+        SimpleMode = 1,
         ProductMode = 2,
         PrepaymentMode = 3
     }

@@ -112,6 +112,35 @@ namespace CashReg
         }
 
         /// <summary>
+        /// ՀԴՄ պարզ կտրոնի տպում (mode = 1)
+        /// </summary>
+        /// <param name="dep">ՀԴՄ-ի բաժնի համարը</param>
+        /// <param name="paid">Վճարված գումարները և վճարային համակարգը</param>
+        /// <param name="partnerTin">Գնորդի ՀՎՀՀ կամ null</param>
+        /// <returns>ՀԴՄ-ի պատասխանը կամ null՝ սխալի դեպքում</returns>
+        public ResponseReceiptModel PrintSimpleTicket(int dep, IEcrPaid paid, string partnerTin)
+        {
+            ResponseReceiptModel responseReceiptModel = null;
+            try
+            {
+                if (Manager.OperatorLogin())
+                {
+                    responseReceiptModel = Manager.PrintSimpleTicket(dep, paid, partnerTin);
+                }
+            }
+            catch (Exception ex)
+            {
+                throw new Exception(string.Format("Ecr print adapter (PrintSimpleTicket): {0}", ex.Message));
+            }
+            finally
+            {
+                Result = Manager.Response;
+                Manager.Dispose();
+            }
+            return responseReceiptModel;
+        }
+
+        /// <summary>
         /// 4.5.2 ՀԴՄ վերջին կտրոնի կրկնօրինակի տպում
         /// </summary>
         /// <returns></returns>
