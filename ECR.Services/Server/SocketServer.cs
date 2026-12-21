@@ -280,14 +280,15 @@ namespace ECR.Services.Server
                             isListening = true;
                             break;
 
-                        // Ներքին կոդեր, ՀԴՄ արձանագրությունում չկան և ցանցով չեն գալիս
+                        // Ներքին կոդեր, ՀԴՄ արձանագրությունում չկան. կլիենտը ստանում է 404 (սխալ գործողության կոդ),
+                        // և կապը փակվում է, որպեսզի կլիենտը չսպասի պատասխանի մինչև timeout
                         case EcrExecuiteActions.GetOperatorsList:
-                            break;
                         case EcrExecuiteActions.GetDepsList:
-                            break;
                         case EcrExecuiteActions.CashIn:
-                            break;
                         case EcrExecuiteActions.CashWithdrawal:
+                            response = new RequestBase(_passwordKey).GetResponse(EcrResponse.ResponseCodes.ERROR_BAD_OP_CODE);
+                            Send(client, response);
+                            isListening = false;
                             break;
                         default:
                             isListening = false;
