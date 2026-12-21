@@ -135,6 +135,18 @@ namespace Ecr.Manager.Interfaces
         ResponseReceiptModel PrintReceiptReturnTicket(int returnTicketValue, IEcrReturnItem[] returnItemsList, EcrPaid paid, IReturnReceiptResponseModel ticket);
 
         /// <summary>
+        /// 4.5.7 Կանխավճարի կտրոնի վերադարձ՝ paid-ի կանխիկ և անկանխիկ գումարներով։
+        /// Կտրոնը ստուգվում է (կանխավճարի կտրոն է, գումարները չեն գերազանցում կտրոնի մասերը)։
+        /// Եթե գումար փոխանցված չէ (paid-ը null է կամ գումարները 0 են), բացվում է կանխավճարի վերադարձի պատուհանը,
+        /// որտեղ կտրոնը բեռնվում է, ցուցադրվում է նրա գումարը, և օգտվողը նշում է վերադարձվող գումարը։
+        /// </summary>
+        /// <param name="ticketNumber">Վերադարձվող կանխավճարի կտրոնի համար</param>
+        /// <param name="paid">Վերադարձվող գումարները (կանխիկ, անկանխիկ) կամ null</param>
+        /// <param name="crn">Վերադարձվող կտրոնը տպած ՀԴՄ-ի գրանցման համար, null՝ կարգավորումների Crn</param>
+        /// <returns>ՀԴՄ-ի պատասխանը կամ null՝ սխալի, դադարեցման կամ չեղարկման դեպքում</returns>
+        ResponseReceiptModel PrintPrepaymentReturnTicket(int ticketNumber, IEcrPaid paid, string crn = null);
+
+        /// <summary>
         /// ՀԴՄ կտրոնի տպում Excel ֆայլից
         /// </summary>
         /// <param name="filePath"></param>

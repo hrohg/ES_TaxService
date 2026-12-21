@@ -56,12 +56,16 @@
     <Compile Include="Managers\EcrManager.cs" />
     <Compile Include="Managers\SelectItemsManager.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
+    <Compile Include="ViewModels\PrepaymentReturnViewModel.cs" />
     <Compile Include="ViewModels\PrepaymentViewModel.cs" />
     <Compile Include="ViewModels\ReturnTicketViewModel.cs" />
     <Compile Include="ViewModels\SelectItemsViewModel.cs" />
     <Compile Include="ViewModels\ViewModelBase.cs" />
     <Compile Include="Views\InputBox.xaml.cs">
       <DependentUpon>InputBox.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="Views\PrepaymentReturnWindow.xaml.cs">
+      <DependentUpon>PrepaymentReturnWindow.xaml</DependentUpon>
     </Compile>
     <Compile Include="Views\PrepaymentWindow.xaml.cs">
       <DependentUpon>PrepaymentWindow.xaml</DependentUpon>
@@ -95,6 +99,10 @@
     <Page Include="Views\InputBox.xaml">
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="Views\PrepaymentReturnWindow.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
     </Page>
     <Page Include="Views\PrepaymentWindow.xaml">
       <Generator>MSBuild:Compile</Generator>

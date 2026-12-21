@@ -590,6 +590,53 @@ namespace CashReg.Managers
             }
 
             var requestObject = new PrintReturnReceiptRequestModel(++Seq, string.IsNullOrEmpty(crn) ? Crn : crn, returnTicketValue, returnItemsList, cashAmountForReturn, cardAmountForReturn, prePaymentAmountForReturn);
+            return SendReturnReceiptRequest(requestObject, "PrintReturnReceipt");
+        }
+
+        /// <summary>
+        /// 4.5.7 Կանխավճարի կտրոնի վերադարձ (պահանջվում է ընթացիկ սեսիա)
+        /// Կանխավճարի կտրոնը ապրանքներ չունի. մասնակի վերադարձի գումարները ուղարկվում են
+        /// cashAmountForReturn և cardAmountForReturn դաշտերով՝ առանց returnItemList-ի։
+        /// </summary>
+        /// <param name="returnTicketValue">Վերադարձվող կանխավճարի կտրոնի համար</param>
+        /// <param name="cash">Վերադարձվող կանխիկ գումար</param>
+        /// <param name="card">Վերադարձվող անկանխիկ գումար</param>
+        /// <param name="crn">Վերադարձվող կտրոնը տպած ՀԴՄ-ի գրանցման համար, null/դատարկ՝ կարգավորումների Crn</param>
+        /// <returns>ՀԴՄ-ի պատասխանը կամ null՝ սխալի դեպքում</returns>
+        /// <remarks>cash-ը և card-ը երկուսն էլ null՝ ամբողջական վերադարձ (ուղարկվում է միայն կտրոնի համարը)</remarks>
+        public ResponseReceiptModel PrintPrepaymentReturnReceipt(int returnTicketValue, double? cash, double? card, string crn)
+        {
+            if (!IsConnected)
+            {
+                return null;
+            }
+
+            double? cashAmountForReturn = null, cardAmountForReturn = null;
+            if (cash != null || card != null)
+            {
+                var cashValue = cash ?? 0;
+                var cardValue = card ?? 0;
+                if (cashValue < 0 || cardValue < 0 || cashValue + cardValue <= 0)
+                {
+                    Response = new EcrResponse(EcrResponse.ResponseCodes.EcrRequestException);
+                    SendError(Response.Code, "PrintPrepaymentReturnReceipt: Վերադարձվող գումարը պետք է լինի դրական, իսկ կանխիկ և անկանխիկ գումարները՝ ոչ բացասական:");
+                    return null;
+                }
+                cashAmountForReturn = cashValue;
+                cardAmountForReturn = cardValue;
+            }
+
+            var requestObject = new PrintReturnReceiptRequestModel(++Seq, string.IsNullOrEmpty(crn) ? Crn : crn, returnTicketValue, null, cashAmountForReturn, cardAmountForReturn);
+            return SendReturnReceiptRequest(requestObject, "PrintPrepaymentReturnReceipt");
+        }
+
+        /// <summary>
+        /// Վերադարձի կտրոնի հարցման (4.5.7) ուղարկում ՀԴՄ և պատասխանի ստացում
+        /// </summary>
+        /// <param name="requestObject">Վերադարձի հարցումը</param>
+        /// <param name="caller">Կանչող մեթոդի անունը՝ սխալի տեքստի համար</param>
+        private ResponseReceiptModel SendReturnReceiptRequest(PrintReturnReceiptRequestModel requestObject, string caller)
+        {
             var request = new EcrRequestModel(OP_PRINT_RETURN_RECEIPT, requestObject, SessionKey);
             var requestStream = request.GetRequest();
 
@@ -615,7 +662,7 @@ namespace CashReg.Managers
             {
                 // Առանց սրա Response-ը կմնար login-ի Ok-ը, և ձախողումը կերևար որպես հաջողություն
                 Response = new EcrResponse(ex is SocketException ? EcrResponse.ResponseCodes.NetworkConnectionError : EcrResponse.ResponseCodes.EcrResponceException);
-                SendError(Response.Code, "PrintReturnReceipt: " + ex.Message);
+                SendError(Response.Code, caller + ": " + ex.Message);
                 return null;
             }
         }

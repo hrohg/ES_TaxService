@@ -368,6 +368,50 @@ namespace Ecr.Manager.Managers
             return result;
         }
 
+        /// <summary>
+        /// 4.5.7 Կանխավճարի կտրոնի վերադարձ։
+        /// Եթե գումար փոխանցված է, կտրոնը ստացվում է ՀԴՄ-ից (4.5.6) և ստուգվում է, որ այն կանխավճարի կտրոն է,
+        /// և վերադարձվող գումարները չեն գերազանցում կտրոնի կանխիկ և անկանխիկ մասերը։
+        /// Եթե գումար փոխանցված չէ (paid-ը null է կամ կանխիկ և անկանխիկ գումարները 0 են), բացվում է
+        /// կանխավճարի վերադարձի պատուհանը (կանչել STA thread-ից)։
+        /// </summary>
+        /// <param name="ticketNumber">Վերադարձվող կանխավճարի կտրոնի համար (պատուհանում՝ նախապես լրացվում է, եթե 0-ից մեծ է)</param>
+        /// <param name="paid">Վերադարձվող գումարները (կանխիկ, անկանխիկ) կամ null</param>
+        /// <param name="crn">Վերադարձվող կտրոնը տպած ՀԴՄ-ի գրանցման համար, null/դատարկ՝ կարգավորումների Crn</param>
+        /// <returns>ՀԴՄ-ի պատասխանը կամ null՝ սխալի, դադարեցման կամ չեղարկման դեպքում</returns>
+        public ResponseReceiptModel PrintPrepaymentReturnTicket(int ticketNumber, IEcrPaid paid, string crn = null)
+        {
+            if (paid == null || ((paid.PaidAmount ?? 0) == 0 && (paid.PaidAmountCard ?? 0) == 0))
+            {
+                return ShowPrepaymentReturnWindow(ticketNumber, crn);
+            }
+
+            EcrReturnTicketAdapter ecrAdapter = new EcrReturnTicketAdapter(EcrSettings, OnMessage, OnError);
+            ResponseReceiptModel result = ecrAdapter.PrintPrepaymentReturnTicket(ticketNumber, paid.PaidAmount, paid.PaidAmountCard, crn, null);
+            Result = ecrAdapter.Result;
+            return result;
+        }
+
+        /// <summary>
+        /// Կանխավճարի վերադարձի պատուհանի ցուցադրում (4.5.6 + 4.5.7)։
+        /// CRN-ը լրացվում է ինչպես կտրոնի վերադարձի պատուհանում (կարգավորումների Crn), կարելի է փոխել ձեռքով։
+        /// Պատուհանը փակվում է հաջող վերադարձից կամ «Չեղարկել»-ից հետո։
+        /// </summary>
+        /// <param name="ticketNumber">Կտրոնի համարը՝ նախապես լրացնելու համար (0 կամ բացասական՝ դատարկ)</param>
+        /// <param name="crn">ՀԴՄ-ի գրանցման համար, null/դատարկ՝ կարգավորումների Crn</param>
+        /// <returns>ՀԴՄ-ի պատասխանը կամ null, եթե վերադարձ չի կատարվել (Result-ում՝ CanceledByUser, եթե վերադարձ չի փորձվել)</returns>
+        [STAThread]
+        private ResponseReceiptModel ShowPrepaymentReturnWindow(int ticketNumber, string crn)
+        {
+            var vm = new PrepaymentReturnViewModel(EcrSettings, string.IsNullOrEmpty(crn) ? EcrSettings.Crn : crn, ticketNumber > 0 ? ticketNumber : (int?)null);
+            var window = new PrepaymentReturnWindow(vm);
+            window.ShowDialog();
+            // Պատուհանը DialogResult չի դնում, արդյունքը վերցնում ենք ViewModel-ից.
+            // Վերադարձ չի փորձվել՝ օգտագործողը փակել է պատուհանը
+            Result = vm.Result ?? new EcrResponse(ResponseCodes.CanceledByUser);
+            return vm.Response;
+        }
+
         //todo: unused, untested
 
         /// <summary>

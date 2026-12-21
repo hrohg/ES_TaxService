@@ -107,6 +107,40 @@ namespace CashReg.Adapters
             }
             return responseReceipt;
         }
+
+        /// <summary>
+        /// 4.5.7 Կանխավճարի կտրոնի վերադարձ
+        /// </summary>
+        /// <param name="ticketNumber">Վերադարձվող կանխավճարի կտրոնի համար (4.5.6-ի receiptId)</param>
+        /// <param name="cash">Վերադարձվող կանխիկ գումար</param>
+        /// <param name="card">Վերադարձվող անկանխիկ գումար</param>
+        /// <param name="crn">Վերադարձվող կտրոնը տպած ՀԴՄ-ի գրանցման համար, null/դատարկ՝ կարգավորումների Crn</param>
+        /// <param name="ticket">Նույն համարով և crn-ով արդեն ստացված կտրոնը (GetReceiptReturnTicket),
+        /// ստուգման համար՝ առանց լրացուցիչ 4.5.6 հարցման։ null՝ կտրոնը կստացվի ՀԴՄ-ից</param>
+        /// <returns>ՀԴՄ-ի պատասխանը կամ null՝ սխալի դեպքում</returns>
+        /// <remarks>cash-ը և card-ը երկուսն էլ null՝ ամբողջական վերադարձ</remarks>
+        public ResponseReceiptModel PrintPrepaymentReturnTicket(int ticketNumber, double? cash, double? card, string crn, IReturnReceiptResponseModel ticket)
+        {
+            ResponseReceiptModel responseReceipt = null;
+            try
+            {
+                if (Manager.OperatorLogin())
+                {
+                    // Վերադարձը ստուգվում է կտրոնի տվյալների նկատմամբ, նախքան ՀԴՄ-ին ուղարկելը
+                    var returnManager = Manager as ReturnReceiptManager;
+                    responseReceipt = returnManager != null
+                        ? returnManager.PrintPrepaymentReturnReceipt(ticketNumber, cash, card, crn, ticket)
+                        : Manager.PrintPrepaymentReturnReceipt(ticketNumber, cash, card, crn);
+                }
+            }
+            finally
+            {
+                // Մուտքի ձախողման դեպքում էլ Result-ը պետք է պարունակի ՀԴՄ-ի սխալի կոդը
+                Result = Manager.Response;
+                Manager.Dispose();
+            }
+            return responseReceipt;
+        }
         #endregion Return ticket
 
         #endregion External methods

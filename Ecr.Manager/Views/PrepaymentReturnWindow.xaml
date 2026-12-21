@@ -1,0 +1,66 @@
+﻿<Window x:Class="Ecr.Manager.Views.PrepaymentReturnWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:dataType="clr-namespace:Ecr.Manager.ViewModels"
+        xmlns:converter="clr-namespace:Ecr.Manager.Converters"
+        d:DataContext="{d:DesignInstance Type=dataType:PrepaymentReturnViewModel}"
+        mc:Ignorable="d" Width="Auto" Height="Auto"
+        Title="Կանխավճարի վերադարձ" Topmost="True" SizeToContent="WidthAndHeight" ResizeMode="NoResize" WindowStartupLocation="CenterScreen">
+    <Window.Resources>
+        <converter:BoolToVisibilityConverter x:Key="BoolToVisibilityConverter"/>
+    </Window.Resources>
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <Grid Grid.Row="0" Margin="3">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="150"/>
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            <TextBlock Grid.Row="0" Grid.Column="0" Text="Կանխավճարի կտրոնի համար:" HorizontalAlignment="Right" Margin="3"/>
+            <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding ReceiptId, UpdateSourceTrigger=PropertyChanged}" HorizontalContentAlignment="Right" Margin="0 3"/>
+            <TextBlock Grid.Row="1" Grid.Column="0" Text="ՀԴՄ գրանցման համար:" HorizontalAlignment="Right" Margin="3"/>
+            <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Crn, UpdateSourceTrigger=PropertyChanged}" HorizontalContentAlignment="Right" Margin="0 3"/>
+        </Grid>
+        <Grid Grid.Row="1" Margin="3 0" Visibility="{Binding HasTicketData, Converter={StaticResource BoolToVisibilityConverter}}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="150"/>
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            <TextBlock Grid.Row="0" Grid.Column="0" Text="Կանխավճարի գումար:" HorizontalAlignment="Right" Margin="3"/>
+            <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding TicketTotal, StringFormat={}{0:0.##}}" HorizontalAlignment="Right" Margin="3" FontWeight="Bold"/>
+            <TextBlock Grid.Row="1" Grid.Column="0" Text="որից կանխիկ:" HorizontalAlignment="Right" Margin="3"/>
+            <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding TicketCash, StringFormat={}{0:0.##}}" HorizontalAlignment="Right" Margin="3"/>
+            <TextBlock Grid.Row="2" Grid.Column="0" Text="որից անկանխիկ:" HorizontalAlignment="Right" Margin="3"/>
+            <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding TicketCard, StringFormat={}{0:0.##}}" HorizontalAlignment="Right" Margin="3"/>
+            <TextBlock Grid.Row="3" Grid.Column="0" Text="Կանխիկ վերադարձվող գումար:" HorizontalAlignment="Right" Margin="3"/>
+            <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding CashAmount, UpdateSourceTrigger=PropertyChanged}" HorizontalContentAlignment="Right" Margin="0 3"/>
+            <TextBlock Grid.Row="4" Grid.Column="0" Text="Անկանխիկ վերադարձվող գումար:" HorizontalAlignment="Right" Margin="3"/>
+            <TextBox Grid.Row="4" Grid.Column="1" Text="{Binding CardAmount, UpdateSourceTrigger=PropertyChanged}" HorizontalContentAlignment="Right" Margin="0 3"/>
+            <TextBlock Grid.Row="5" Grid.Column="0" Text="Ընդամենը վերադարձ:" HorizontalAlignment="Right" Margin="3"/>
+            <TextBlock Grid.Row="5" Grid.Column="1" Text="{Binding ReturnTotal, StringFormat={}{0:0.##}}" HorizontalAlignment="Right" Margin="3" FontWeight="Bold"/>
+        </Grid>
+        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="3">
+            <Button Content="Բեռնել" Margin="0 3" Command="{Binding LoadCommand}" Width="80"/>
+            <Button Content="Վերադարձնել" Margin="3" Command="{Binding ReturnCommand}" Width="90"/>
+            <Button Content="Չեղարկել" Margin="0 3" Click="CancelButton_Click" Width="80"/>
+        </StackPanel>
+    </Grid>
+</Window>

@@ -20,6 +20,10 @@ namespace CashReg.Managers
         /// Գումարների համեմատման թույլատրելի շեղում (կլորացում)
         /// </summary>
         public const double AmountTolerance = 0.01;
+        /// <summary>
+        /// 4.5.6-ի պատասխանի saleType-ը կանխավճարի կտրոնի համար
+        /// </summary>
+        public const string PrepaymentSaleType = "3";
         #endregion Constants
 
         #region Contructors
@@ -80,6 +84,43 @@ namespace CashReg.Managers
             }
 
             return PrintReturnReceipt(returnTicketValue, returnItemsList, paid, crn);
+        }
+
+        /// <summary>
+        /// 4.5.7 Կանխավճարի կտրոնի վերադարձ ստուգումով.
+        /// եթե ticket-ը փոխանցված է (նույն կտրոնի համարով և crn-ով արդեն ստացված 4.5.6-ի պատասխանը), ստուգումն արվում է դրանով,
+        /// հակառակ դեպքում կտրոնը ստացվում է ՀԴՄ-ից (4.5.6)։ Վերադարձվող կտրոնի համարը վերցվում է ticket.rseq-ից։
+        /// Ստուգման սխալի դեպքում ՀԴՄ-ին հարցում չի ուղարկվում, Response = EcrRequestException, սխալը՝ callback-ով։
+        /// </summary>
+        /// <param name="returnTicketValue">Վերադարձվող կանխավճարի կտրոնի համար</param>
+        /// <param name="cash">Վերադարձվող կանխիկ գումար</param>
+        /// <param name="card">Վերադարձվող անկանխիկ գումար</param>
+        /// <param name="crn">Վերադարձվող կտրոնը տպած ՀԴՄ-ի գրանցման համար, null/դատարկ՝ կարգավորումների Crn</param>
+        /// <param name="ticket">Արդեն ստացված վերադարձվող կտրոնը, null՝ ստանալ ՀԴՄ-ից</param>
+        /// <returns>ՀԴՄ-ի պատասխանը կամ null՝ սխալի դեպքում</returns>
+        /// <remarks>cash-ը և card-ը երկուսն էլ null՝ ամբողջական վերադարձ</remarks>
+        public ResponseReceiptModel PrintPrepaymentReturnReceipt(int returnTicketValue, double? cash, double? card, string crn, IReturnReceiptResponseModel ticket)
+        {
+            if (ticket == null)
+            {
+                var ticketCrn = string.IsNullOrEmpty(crn) ? Crn : crn;
+                ticket = GetReturnReceipt(returnTicketValue.ToString(CultureInfo.InvariantCulture), ticketCrn);
+                if (ticket == null)
+                {
+                    // Response-ը դրված է GetReturnReceipt-ում
+                    return null;
+                }
+            }
+
+            string error;
+            if (!ValidatePrepaymentReturn(ticket, cash, card, out error))
+            {
+                Response = new EcrResponse(EcrResponse.ResponseCodes.EcrRequestException);
+                SendError(Response.Code, "PrintPrepaymentReturnReceipt: " + error);
+                return null;
+            }
+
+            return PrintPrepaymentReturnReceipt((int)ticket.rseq, cash, card, crn);
         }
 
         /// <summary>
@@ -215,6 +256,67 @@ namespace CashReg.Managers
                 return false;
             }
             return true;
+        }
+
+        /// <summary>
+        /// Կանխավճարի վերադարձի ստուգում կտրոնի տվյալների նկատմամբ.
+        /// կտրոնը կանխավճարի է (saleType = 3), գումարները բացասական չեն, իրենց հանրագումարը 0-ից մեծ է,
+        /// կանխիկը ≤ կտրոնի cash, անկանխիկը ≤ կտրոնի card (±AmountTolerance)։
+        /// cash-ը և card-ը երկուսն էլ null՝ ամբողջական վերադարձ (ստուգվում է միայն կտրոնի տեսակը)։
+        /// Կանխավճարի արդեն օգտագործված մասը DLL-ը չգիտի. ավելորդ գումարը կմերժի ՀԴՄ-ն։
+        /// </summary>
+        public static bool ValidatePrepaymentReturn(IReturnReceiptResponseModel ticket, double? cash, double? card, out string error)
+        {
+            error = null;
+            if (ticket == null)
+            {
+                error = "Վերադարձվող կտրոնի տվյալները բացակայում են:";
+                return false;
+            }
+            if (!IsPrepaymentTicket(ticket))
+            {
+                error = "Կտրոնը կանխավճարի կտրոն չէ:";
+                return false;
+            }
+            if (cash == null && card == null)
+            {
+                return true;
+            }
+
+            var cashValue = cash ?? 0;
+            var cardValue = card ?? 0;
+            if (double.IsNaN(cashValue) || double.IsNaN(cardValue) || cashValue < 0 || cardValue < 0)
+            {
+                error = "Վերադարձվող գումարը չի կարող լինել բացասական:";
+                return false;
+            }
+            if (cashValue + cardValue <= 0)
+            {
+                error = "Վերադարձվող գումարը պետք է լինի 0-ից մեծ:";
+                return false;
+            }
+
+            var ticketCash = Math.Max(ParseNumber(ticket.cash) ?? 0, 0);
+            var ticketCard = Math.Max(ParseNumber(ticket.card) ?? 0, 0);
+            if (cashValue - ticketCash > AmountTolerance)
+            {
+                error = string.Format("Վերադարձվող կանխիկ գումարը ({0}) գերազանցում է կտրոնի կանխիկ գումարը ({1}):", FormatNumber(cashValue), FormatNumber(ticketCash));
+                return false;
+            }
+            if (cardValue - ticketCard > AmountTolerance)
+            {
+                error = string.Format("Վերադարձվող անկանխիկ գումարը ({0}) գերազանցում է կտրոնի անկանխիկ գումարը ({1}):", FormatNumber(cardValue), FormatNumber(ticketCard));
+                return false;
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// true, եթե 4.5.6-ով ստացված կտրոնը կանխավճարի կտրոն է (saleType = 3)
+        /// </summary>
+        public static bool IsPrepaymentTicket(IReturnReceiptResponseModel ticket)
+        {
+            return ticket != null && ticket.saleType != null && ticket.saleType.Trim() == PrepaymentSaleType;
         }
 
         /// <summary>
