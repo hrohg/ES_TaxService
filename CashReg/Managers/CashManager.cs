@@ -24,7 +24,14 @@ namespace CashReg.Managers
         /// <returns></returns>
         public bool SetCash(double amount, bool isCashIn, string description)
         {
-            if (!IsConnected || !IsOperatorLogin) { return false; }
+            if (!IsConnected)
+            {
+                // Կապի ձախողումը այլ տեղ չի հաղորդվում (Response-ը դրված է Connect-ում)
+                SendError(Response.Code, string.Format("SetCash: ՀԴՄ-ի հետ կապ չկա: IsCashIn:{0}", isCashIn));
+                return false;
+            }
+            // Օպերատորի մուտքի սխալն արդեն հաղորդվել է TryGetOperatorLogin-ում
+            if (!IsOperatorLogin) { return false; }
             var requestObject = new CashModel(++Seq, amount, isCashIn, _ecrCashier.Cashier, description);
             var request = new EcrRequestModel(OP_GET_CASH_RECEIPT_WITHDRAWAL, requestObject, SessionKey);
             var requestStream = request.GetRequest();

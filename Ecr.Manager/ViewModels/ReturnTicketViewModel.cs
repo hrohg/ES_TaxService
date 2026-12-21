@@ -26,9 +26,8 @@ namespace Ecr.Manager.ViewModels
         private EcrReturnTicketAdapter adapter;
         // true, եթե ընթացիկ գործողության ընթացքում սխալն արդեն ցուցադրվել է callback-ով
         private bool _errorReported;
-        // Կտրոնի համարը և CRN-ը, որոնցով կտրոնը բեռնվել է (4.5.6)։ Վերադարձը (4.5.7) ուղարկվում է նույն արժեքներով,
-        // նույնիսկ եթե օգտվողը բեռնելուց հետո փոխել է CRN դաշտը
-        private string _loadedReceiptId;
+        // CRN-ը, որով կտրոնը բեռնվել է (4.5.6)։ Վերադարձը (4.5.7) ուղարկվում է նույն CRN-ով,
+        // նույնիսկ եթե օգտվողը բեռնելուց հետո փոխել է CRN դաշտը (կտրոնի համարը վերցվում է TicketData.rseq-ից)
         private string _loadedCrn;
         private double _returnTotal;
         private string _cashAmount;
@@ -304,7 +303,6 @@ namespace Ecr.Manager.ViewModels
             TicketProductDatas.Clear();
             string result = string.Empty;
             _errorReported = false;
-            _loadedReceiptId = null;
             _loadedCrn = null;
 
             try
@@ -315,7 +313,6 @@ namespace Ecr.Manager.ViewModels
                 TicketData = adapter.GetReceiptReturnTicket(receiptId, crn);
                 if (TicketData != null)
                 {
-                    _loadedReceiptId = receiptId;
                     _loadedCrn = crn;
                 }
             }

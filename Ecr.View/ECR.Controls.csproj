@@ -63,13 +63,6 @@
     <Compile Include="Helper\RelayCommand.cs" />
     <Compile Include="ViewModels\ReturnTicketViewModel.cs" />
     <Compile Include="ViewModels\ViewModelBase.cs" />
-    <Compile Include="Views\PrepaymentWindow.xaml.cs">
-      <DependentUpon>PrepaymentWindow.xaml</DependentUpon>
-    </Compile>
-    <Page Include="Views\PrepaymentWindow.xaml">
-      <SubType>Designer</SubType>
-      <Generator>MSBuild:Compile</Generator>
-    </Page>
     <Page Include="Views\ReturnTicketWindow.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
