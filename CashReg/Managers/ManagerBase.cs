@@ -239,21 +239,21 @@ namespace CashReg.Managers
 
         }
         /// <summary>
-        /// Ստեղծում է մենեջերը ՀԴՄ-ի կարգավորումներով։ ecrSettings-ը null-ի դեպքում ոչինչ չի լրացվում, callback-ները նույնպես
+        /// Ստեղծում է մենեջերը ՀԴՄ-ի կարգավորումներով։ Callback-ները պահվում են միշտ, իսկ ecrSettings-ը null-ի դեպքում կարգավորումները չեն լրացվում
         /// </summary>
         /// <param name="ecrSettings">ՀԴՄ-ի IP, պորտ, գաղտնաբառ և գրանցման համար</param>
         /// <param name="errorCallBack">Callback ՀԴՄ սխալների համար</param>
         /// <param name="exceptionCallBack">Callback ներքին սխալների համար</param>
         protected ManagerBase(IEcrSettings ecrSettings, Action<string> errorCallBack, Action<string> exceptionCallBack)
         {
+            ErrorCallBack = errorCallBack;
+            ExceptionCallBack = exceptionCallBack;
+
             if (ecrSettings == null) { return; }
             Ip = ecrSettings.Ip;
             Port = ecrSettings.Port;
             Password = ecrSettings.Password;
             Crn = ecrSettings.Crn;
-
-            ErrorCallBack = errorCallBack;
-            ExceptionCallBack = exceptionCallBack;
         }
         #endregion //Constructors
 
