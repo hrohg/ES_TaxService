@@ -291,7 +291,8 @@ namespace CashReg.Managers
             SessionKey = sessionKey;
         }
         /// <summary>
-        /// Բացում է TCP կապը ՀԴՄ-ի հետ (եթե արդեն բաց չէ) և Response-ում գրում Ok կամ NetworkConnectionError
+        /// Բացում է TCP կապը ՀԴՄ-ի հետ (եթե արդեն բաց չէ) և Response-ում գրում Ok կամ NetworkConnectionError։
+        /// Եթե IP հասցեն կարգավորված չէ, չի միանում և գրում է EcrSettingsError
         /// </summary>
         /// <returns>true, եթե կապը բաց է</returns>
         public bool Connect()
@@ -299,6 +300,12 @@ namespace CashReg.Managers
             try
             {
                 if (IsConnected) return true;
+                if (string.IsNullOrWhiteSpace(Ip))
+                {
+                    // ՀԴՄ-ն կարգավորված չէ. միանալու փորձը կտար «Կապի խնդիր», իսկ իրական պատճառը կարգավորումներն են
+                    Response = new EcrResponse(EcrResponse.ResponseCodes.EcrSettingsError);
+                    return false;
+                }
                 IsConnected = SocketConnect(Ip, Port);
                 Response = new EcrResponse(IsConnected ? EcrResponse.ResponseCodes.Ok : EcrResponse.ResponseCodes.NetworkConnectionError);
                 return IsConnected;

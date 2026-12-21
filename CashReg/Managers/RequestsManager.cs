@@ -94,7 +94,7 @@ namespace CashReg.Managers
         {
             if (!IsConnected)
             {
-                Response = new EcrResponse(EcrResponse.ResponseCodes.NetworkConnectionError);
+                // Պատճառը (կապի կամ կարգավորումների սխալ) արդեն գրված է Connect-ում
                 return false;
             }
 
