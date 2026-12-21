@@ -280,7 +280,9 @@ namespace Ecr.Manager.Managers
             Result = EcrAdapter.Result;
             // Ադապտերը կապը չի փակում, փակում ենք այստեղ (logout + disconnect)
             EcrAdapter.Dispose();
-            MessageManager.ShowMessage(Result.Description, "ՀԴՄ վերադարձվող կտրոնի ստացում");
+            // Պատուհան չենք բացում. արդյունքը փոխանցվում է OnMessageEvent-ով, կանչողն ինքն է որոշում՝ ինչպես ցույց տալ
+            // (վերադարձի պատուհանը այս մեթոդը չի օգտագործում և հաղորդագրությունները ցույց է տալիս ինքը)
+            OnMessage(Result.Description);
             return result;
         }
 
