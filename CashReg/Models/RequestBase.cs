@@ -55,12 +55,12 @@ namespace CashReg.Models
         }
         private byte[] TryGetResponse(byte[] response = null)
         {
-            var req = new byte[response!=null?response.Length:0 + 12];
             var responseLength = (short) (response != null ? response.Length : 0);
+            var req = new byte[11 + responseLength];
             Buffer.BlockCopy(_protocolType, 0, req, 0, 2);
             Buffer.BlockCopy(_softwareVersion, 0, req, 2, 3);
             Buffer.BlockCopy(_responseCode, 0, req, 5, 2);
-            Buffer.BlockCopy(EcrConvert.Int16ToLittleEndianByte(responseLength), 0, req, 7, 2);
+            Buffer.BlockCopy(EcrConvert.Int16ToBigEndianByte(responseLength), 0, req, 7, 2);
             Buffer.BlockCopy(_responseReserve, 0, req, 9, 2);
             if (response!=null)
             Buffer.BlockCopy(response, 0, req, 11, responseLength);
