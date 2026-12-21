@@ -5,6 +5,10 @@ using CashReg.Helper;
 
 namespace CashReg.Models
 {
+    /// <summary>
+    /// ՀԴՄ-ին ուղարկվող հարցումը. 12 բայթանոց գլխագիր (նշան, արձանագրության տարբերակ, գործողության կոդ, պահուստ, երկարություն)
+    /// և 3DES-ով կոդավորված JSON մարմին
+    /// </summary>
     public class EcrRequestModel : RequestBase
     {
         #region Constants
@@ -23,8 +27,14 @@ namespace CashReg.Models
         #endregion
 
         #region External properties
+        /// <summary>
+        /// Ստացված հարցման գործողության կոդը (լրացվում է միայն ստացված բայթերից կառուցելիս կամ ParseRequest-ով)
+        /// </summary>
         public EcrExecuiteActions Code { get { return _code; } }
 
+        /// <summary>
+        /// Հարցման մարմինը JSON տեսքով (ստացված հարցման դեպքում՝ վերծանված)
+        /// </summary>
         public string GetRequestByJson
         {
             get
@@ -37,6 +47,12 @@ namespace CashReg.Models
 
         #region Constructors
 
+        /// <summary>
+        /// Ստեղծում է ուղարկվող հարցումը
+        /// </summary>
+        /// <param name="requestCode">Գործողության կոդը</param>
+        /// <param name="request">Հարցման մոդելը, որը սերիալիզացվում է JSON-ի</param>
+        /// <param name="key">Կոդավորման բանալին (մուտքի համար՝ գաղտնաբառի, մնացածի համար՝ սեսիայի)</param>
         public EcrRequestModel(byte requestCode, object request, byte[] key)
             : base(key)
         {
@@ -46,6 +62,11 @@ namespace CashReg.Models
             _requestLength = EcrConvert.Int16ToBigEndianByte((short)(Request != null ? Request.Length : 0));
         }
 
+        /// <summary>
+        /// Կառուցում է հարցումը ստացված բայթերից (օրինակ՝ ECR.Services-ում)՝ կարդալով գործողության կոդը և մարմինը
+        /// </summary>
+        /// <param name="request">Հարցման բայթերը (գլխագիր և մարմին) կամ null</param>
+        /// <param name="key">Մարմինը վերծանելու բանալին</param>
         public EcrRequestModel(byte[] request, byte[] key)
             : base(key)
         {
@@ -61,6 +82,11 @@ namespace CashReg.Models
             }
         }
 
+        /// <summary>
+        /// Ստեղծում է հարցումը առանց բանալու. մարմինը չի կոդավորվում և չի ներառվում GetRequest()-ում
+        /// </summary>
+        /// <param name="requestCode">Գործողության կոդը</param>
+        /// <param name="request">Հարցման մոդելը</param>
         public EcrRequestModel(byte requestCode, object request)
             : base(null)
         {
@@ -73,6 +99,9 @@ namespace CashReg.Models
 
         #region External methods
 
+        /// <summary>
+        /// Վերադարձնում է ուղարկման պատրաստ բայթերը՝ 12 բայթանոց գլխագիր և կոդավորված մարմին
+        /// </summary>
         public byte[] GetRequest()
         {
             var request = new byte[12 + (Request != null ? Request.Length : 0)];
@@ -86,6 +115,9 @@ namespace CashReg.Models
             return request;
         }
 
+        /// <summary>
+        /// GetRequest()-ի բայթերը տասական տեսքով՝ «-»-ով բաժանված
+        /// </summary>
         public string GetRequestString()
         {   
                 var request = GetRequest();
@@ -93,11 +125,18 @@ namespace CashReg.Models
                 return requestString.Substring(0, requestString.Length - 1);         
         }
 
+        /// <summary>
+        /// Բայթերը տասական տեսքով՝ «-»-ով բաժանված
+        /// </summary>
+        /// <param name="value">Բայթերը (չպետք է լինի դատարկ)</param>
         public static string ConvertByteToString(byte[] value)
         {
             string requestString = value.Aggregate<byte, string>(null, (current, t) => current + (t + "-"));
             return requestString.Substring(0, requestString.Length - 1);
         }
+        /// <summary>
+        /// GetRequest()-ի բայթերը hex տեսքով՝ առանց բաժանիչի
+        /// </summary>
         public string RequestToHex
         {
             get
@@ -107,6 +146,11 @@ namespace CashReg.Models
             }
         }
 
+        /// <summary>
+        /// Կարդում է ստացված հարցման գործողության կոդը և մարմինը
+        /// </summary>
+        /// <param name="request">Ստացված բայթերը կամ null</param>
+        /// <returns>Հարցման բայթերը (գլխագիր և մարմին) կամ null</returns>
         public byte[] ParseRequest(byte[] request)
         {
             if (request == null) return null;

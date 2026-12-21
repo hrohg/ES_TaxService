@@ -79,10 +79,18 @@ namespace CashReg.Models
         public IList<IEcrProduct> items { get { return _products; } }
 
         #endregion
+        /// <summary>
+        /// Ավելացնում է ապրանք կտրոնում
+        /// </summary>
+        /// <param name="item">Ապրանքը</param>
         public void Add(IEcrProduct item)
         {
             _products.Add(item);
         }
+        /// <summary>
+        /// Ավելացնում է ապրանքների ցանկը կտրոնում
+        /// </summary>
+        /// <param name="productItems">Ապրանքները</param>
         public void AddRange(List<EcrProduct> productItems)
         {
             foreach (var productItem in productItems)
@@ -90,6 +98,10 @@ namespace CashReg.Models
                 items.Add(productItem);
             }
         }
+        /// <summary>
+        /// Ստեղծում է դատարկ կտրոնի տպման հարցումը (մասնակի վճարում և կանխավճարի օգտագործում՝ 0)
+        /// </summary>
+        /// <param name="value">Հարցման հերթական համարը</param>
         public RequestPrintReceiptModel(int value)
         {
             _seq = value;
@@ -97,6 +109,9 @@ namespace CashReg.Models
             prePaymentAmount = 0;
         }
 
+        /// <summary>
+        /// Հարցման մարմինը JSON տեսքով
+        /// </summary>
         public string GetRequest()
         {
             return EcrJsonConverters.ConvertToJson(this);
@@ -196,18 +211,37 @@ namespace CashReg.Models
         public string VerificationNumber { get; set; }
 
         #region Constructors
+        /// <summary>
+        /// Դատարկ կոնստրուկտոր (JSON-ից վերածելու համար)
+        /// </summary>
         public ResponseReceiptModel()
         { }
         #endregion
     }
 
+    /// <summary>
+    /// Տպված կտրոնի տվյալները ցուցադրման համար (կազմակերպություն և ՀԴՄ-ի պատասխան)
+    /// </summary>
     public class ReceiptTicketViewModel
     {
         #region External properties
+        /// <summary>
+        /// Կազմակերպության տվյալները
+        /// </summary>
         public EcrModel EcrModel { get; set; }
+        /// <summary>
+        /// ՀԴՄ-ի պատասխանը կտրոնի տպման հարցմանը
+        /// </summary>
         public ResponseReceiptModel ResponseReceipt { get; private set; }
+        /// <summary>
+        /// Շահման նկարագրությունը (Prize-ի կամ NoPrize-ի Description-ը)
+        /// </summary>
         public string PrizeDescription { get { return ResponseReceipt.Prize == (int)Prize.Prize ? EnumHelper.GetEnumDescription(Prize.Prize) :  EnumHelper.GetEnumDescription(Prize.NoPrize); } }
         #endregion
+        /// <summary>
+        /// Ստեղծում է մոդելը կտրոնի պատասխանից
+        /// </summary>
+        /// <param name="responseReceipt">ՀԴՄ-ի պատասխանը</param>
         public ReceiptTicketViewModel(ResponseReceiptModel responseReceipt)
         {
             ResponseReceipt = responseReceipt;

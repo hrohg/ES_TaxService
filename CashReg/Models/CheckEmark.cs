@@ -1,5 +1,8 @@
 ﻿namespace CashReg.Models
 {
+    /// <summary>
+    /// emark կոդի ստուգման հարցումը (գործողության կոդ 16)
+    /// </summary>
     public class RequestCheckEmark
     {
         /// <summary>
@@ -18,6 +21,11 @@
         /// </summary>
         public string eMark { get; private set; }
 
+        /// <summary>
+        /// Ստեղծում է ստուգման հարցումը
+        /// </summary>
+        /// <param name="seqValue">Հարցման հերթական համարը</param>
+        /// <param name="emark">Ստուգվող emark կոդը</param>
         public RequestCheckEmark(int seqValue, string emark)
         {
             seq = seqValue;

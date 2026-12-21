@@ -4,6 +4,9 @@ using CashReg.Helper;
 
 namespace CashReg.Models
 {
+    /// <summary>
+    /// ՀԴՄ հարցումների և պատասխանների ընդհանուր հիմքը (կոդավորման բանալի, գլխագրերի կառուցում)
+    /// </summary>
     public class RequestBase
     {
         #region Internal properties
@@ -30,6 +33,10 @@ namespace CashReg.Models
 
         #region Constructors
 
+        /// <summary>
+        /// Ստեղծում է հիմքը կոդավորման բանալիով
+        /// </summary>
+        /// <param name="key">Կոդավորման բանալին կամ null</param>
         public RequestBase(byte[] key)
         {
             _key = key;
@@ -80,6 +87,10 @@ namespace CashReg.Models
 
         #region External methods
 
+        /// <summary>
+        /// Կառուցում է առանց մարմնի պատասխան՝ նշված կոդով (օգտագործվում է ECR.Services-ում հաճախորդին պատասխանելու համար)
+        /// </summary>
+        /// <param name="responseCode">Պատասխանի կոդը</param>
         public byte[] GetResponse(EcrResponse.ResponseCodes responseCode)
         {
             _responseCode = EcrConvert.Int16ToBigEndianByte((short)responseCode);

@@ -11,13 +11,25 @@ namespace CashReg.Models
     public class ReturnReceiptRequestModel
     {
         #region External properties
-        //Հարցման հերթական համարը
+        /// <summary>
+        /// Հարցման հերթական համարը
+        /// </summary>
         public int seq { get; private set; }
-        //Վերադարձվող կտրոնի համար
+        /// <summary>
+        /// Վերադարձվող կտրոնի համար
+        /// </summary>
         public string receiptID { get; private set; }
-        //Վերադարձվող կտրոն տպած սարքի գրանցման համար
+        /// <summary>
+        /// Վերադարձվող կտրոնը տպած սարքի գրանցման համար
+        /// </summary>
         public string crn { get; private set; }
         #endregion
+        /// <summary>
+        /// Ստեղծում է 4.5.6 կտրոնի ստացման հարցումը
+        /// </summary>
+        /// <param name="seqValue">Հարցման հերթական համարը</param>
+        /// <param name="receiptIdValue">Վերադարձվող կտրոնի համար</param>
+        /// <param name="crnValue">Վերադարձվող կտրոնը տպած սարքի գրանցման համար</param>
         public ReturnReceiptRequestModel(int seqValue, string receiptIdValue, string crnValue)
         {
             seq = seqValue;
@@ -33,21 +45,37 @@ namespace CashReg.Models
     public class ReturnReceiptResponseModel : IReturnReceiptResponseModel
     {
         #region External properties
-        //Վերադարձի կտրոնի հերթական համար
+        /// <summary>
+        /// Կտրոնի հերթական համարը (4.5.7-ին ուղարկվում է որպես returnTicketId)
+        /// </summary>
         public long rseq { get; set; }
-        //Գանձապահի ID
+        /// <summary>
+        /// Գանձապահի ID
+        /// </summary>
         public string cid { get; set; }
-        //Կտրոնի գրամցման / տպման ամսաթիվ ու ժամ Գրինվիչի ժամանակով
+        /// <summary>
+        /// Կտրոնի գրանցման / տպման ամսաթիվ ու ժամ Գրինվիչի ժամանակով
+        /// </summary>
         public string time { get; set; }
-        //Ընդմանեը գումար
+        /// <summary>
+        /// Ընդամենը գումար
+        /// </summary>
         public string ta { get; set; }
-        //Առձեռն մուտքագրված գումար
+        /// <summary>
+        /// Առձեռն (կանխիկ) վճարված գումար
+        /// </summary>
         public string cash { get; set; }
-        //Անկանխիկ մուծված գումար
+        /// <summary>
+        /// Անկանխիկ վճարված գումար
+        /// </summary>
         public string card { get; set; }
-        //Մասնակի վճարված գումար
+        /// <summary>
+        /// Մասնակի վճարված գումար
+        /// </summary>
         public string ppa { get; set; }
-        //Օգտագործված կանխավճար
+        /// <summary>
+        /// Օգտագործված կանխավճարի գումար
+        /// </summary>
         public string ppu { get; set; }
         
         /// <summary>
@@ -75,10 +103,14 @@ namespace CashReg.Models
         /// </summary>
         public string pTin { get; set; }
 
-        //Վերադարձվող կտրոնի համար
+        /// <summary>
+        /// Վերադարձի կտրոնի դեպքում՝ վերադարձված կտրոնի համարը
+        /// </summary>
         public string Ref { get; set; }
 
-        //Վերադարձվող կտրոնի տպած ՀԴՄ-ի գրանցման համար
+        /// <summary>
+        /// Վերադարձի կտրոնի դեպքում՝ վերադարձված կտրոնը տպած ՀԴՄ-ի գրանցման համարը
+        /// </summary>
         public string refcrn { get; set; }
 
         /// <summary>
@@ -86,7 +118,9 @@ namespace CashReg.Models
         /// </summary>
         public string[] eMarks { get; set; }
 
-        //Կտրոնի պարունակությունը (ապրանքներ)
+        /// <summary>
+        /// Կտրոնի պարունակությունը (ապրանքների տողեր)
+        /// </summary>
         public TotalModel[] totals { get; set; }
         #endregion
     }
@@ -97,37 +131,70 @@ namespace CashReg.Models
     public class TotalModel : ITotalModel
     {
         #region External properties
-        //Բաժնի համար
+        /// <summary>
+        /// Բաժնի համար
+        /// </summary>
         public string did { get; set; }
-        //Բաժնի ԱԱՀ
+        /// <summary>
+        /// Բաժնի ԱԱՀ
+        /// </summary>
         public string dt { get; set; }
-        //Բաժնի հարկման ռեժիմ
+        /// <summary>
+        /// Բաժնի հարկման ռեժիմ
+        /// </summary>
         public string Dtm { get; set; }
-        //Ընդամենը գումար առանց ԱԱՀ
+        /// <summary>
+        /// Ընդամենը գումար առանց ԱԱՀ
+        /// </summary>
         public string t { get; set; }
-        //Ընդամենը գւմար ԱԱՀ-ով
+        /// <summary>
+        /// Ընդամենը գումար ԱԱՀ-ով (ներառում է զեղչը)
+        /// </summary>
         public string tt { get; set; }
-        //Ապրանցի կոդ
+        /// <summary>
+        /// Ապրանքի կոդ
+        /// </summary>
         public string gc { get; set; }
-        //Ապրանքի անուն
+        /// <summary>
+        /// Ապրանքի անուն
+        /// </summary>
         public string gn { get; set; }
-        //Ապրանքի քանակ
+        /// <summary>
+        /// Ապրանքի քանակ (տեքստ, ինչպես ստացվել է ՀԴՄ-ից)
+        /// </summary>
         public string qty { get; set; }
-        //Ապրանքի գին
+        /// <summary>
+        /// Ապրանքի գին
+        /// </summary>
         public string p { get; set; }
-        //ԱԴԳՏ կոդ
+        /// <summary>
+        /// ԱԴԳՏ կոդ
+        /// </summary>
         public string adg { get; set; }
-        //Ապրանքի չափման միավոր
+        /// <summary>
+        /// Ապրանքի չափման միավոր
+        /// </summary>
         public string mu { get; set; }
-        //Զեղչ
+        /// <summary>
+        /// Զեղչ
+        /// </summary>
         public string dsc { get; set; }
-        //Համամասնորեն զեղչ
+        /// <summary>
+        /// Համամասնորեն բաշխված լրացուցիչ զեղչ
+        /// </summary>
         public string adsc { get; set; }
-        //Զեղչի տեսակ
+        /// <summary>
+        /// Զեղչի տեսակ
+        /// </summary>
         public string dsct { get; set; }
-        //Ապրանքներով տեղերի ID
+        /// <summary>
+        /// Ապրանքի տողի հերթական համարը կտրոնում (մասնակի վերադարձում՝ ReturnItem.RpId)
+        /// </summary>
         public string rpid { get; set; }
-        
+
+        /// <summary>
+        /// Ապրանքի քանակը թվով (qty-ն կարդացված InvariantCulture-ով, "," կամ "." բաժանիչով), դատարկի դեպքում՝ 0
+        /// </summary>
         public double Quantity { get => string.IsNullOrEmpty(qty) ? 0 : double.Parse(qty.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture); }
         #endregion
     }
@@ -140,22 +207,27 @@ namespace CashReg.Models
     public class PrintReturnReceiptRequestModel
     {
         #region External properties
-        //Հարցման հերթական համար
+        /// <summary>
+        /// Հարցման հերթական համարը
+        /// </summary>
         public int seq { get; private set; }
 
-        //Սարքի գրանցման համար
+        /// <summary>
+        /// Վերադարձվող կտրոնը տպած սարքի գրանցման համար
+        /// </summary>
         public string crn { get; private set; }
-        //Վերադարձվող կտրոնի համար
+        /// <summary>
+        /// Վերադարձվող կտրոնի համար
+        /// </summary>
         public int returnTicketId { get; private set; }
 
         /// <summary>
-        /// //Վերադարձվող ապրանքների տվյալներ
-        /// Տվյալներն ուղարկվում է միայն եթե տեղի է ունեցել ապրանքներով կտրոնի մասնակի վերադարձ
+        /// Առձեռն (կանխիկ) վերադարձվող գումար
+        /// Տվյալն ուղարկվում է եթե կատարվել է մասնակի վերադարձ
         /// </summary>
-        
         public double? cashAmountForReturn { get; private set; }
         /// <summary>
-        /// //Անկանխիկ վերադարձվող գումար
+        /// Անկանխիկ վերադարձվող գումար
         /// Տվյալն ուղարկվում է եթե կատարվել է մասնակի վերադարձ
         /// </summary>
         public double? cardAmountForReturn { get; private set; }
@@ -187,35 +259,68 @@ namespace CashReg.Models
         /// Վերադարձվող ապրանքների տվյալներ: Տվյալը ուղարկվում է միայն եթե տեղի է ունեցել ապրանքներով կտրոնի մասնակի վերադարձ:        
         /// </summary>
         public IEcrReturnItem[] returnItemList { get; private set; }
-
-        /// <summary>
-        /// //Առձեռն վերադարձվող գումար
-        /// Տվյալն ուղարկվում է եթե կատարվել է մասնակի վերադարձ
-        /// </summary>
         #endregion
+        /// <summary>
+        /// Ամբողջական վերադարձի հարցում (առանց ապրանքների և գումարների)
+        /// </summary>
+        /// <param name="seqValue">Հարցման հերթական համարը</param>
+        /// <param name="crnValue">Վերադարձվող կտրոնը տպած սարքի գրանցման համար</param>
+        /// <param name="ticketId">Վերադարձվող կտրոնի համար</param>
         public PrintReturnReceiptRequestModel(int seqValue, string crnValue, int ticketId)
         {
             seq = seqValue;
             crn = crnValue;
             returnTicketId = ticketId;
         }
+        /// <summary>
+        /// Վերադարձի հարցում ապրանքներով և կանխիկ/անկանխիկ գումարներով
+        /// </summary>
+        /// <param name="seq">Հարցման հերթական համարը</param>
+        /// <param name="crn">Վերադարձվող կտրոնը տպած սարքի գրանցման համար</param>
+        /// <param name="returnTicketId">Վերադարձվող կտրոնի համար</param>
+        /// <param name="returnItemList">Վերադարձվող ապրանքներ, null՝ առանց ապրանքների</param>
+        /// <param name="cashAmountForReturn">Կանխիկ վերադարձվող գումար կամ null</param>
+        /// <param name="cardAmountForReturn">Անկանխիկ վերադարձվող գումար կամ null</param>
         public PrintReturnReceiptRequestModel(int seq, string crn, int returnTicketId, IEcrReturnItem[] returnItemList, double? cashAmountForReturn, double? cardAmountForReturn)
             : this(seq, crn, returnTicketId)
         {
             SetReturnItems(returnItemList, cashAmountForReturn, cardAmountForReturn);
         }
+        /// <summary>
+        /// Վերադարձի հարցում ապրանքներով, կանխիկ/անկանխիկ և կանխավճարի գումարներով
+        /// </summary>
+        /// <param name="seq">Հարցման հերթական համարը</param>
+        /// <param name="crn">Վերադարձվող կտրոնը տպած սարքի գրանցման համար</param>
+        /// <param name="returnTicketId">Վերադարձվող կտրոնի համար</param>
+        /// <param name="returnItemList">Վերադարձվող ապրանքներ, null՝ առանց ապրանքների</param>
+        /// <param name="cashAmountForReturn">Կանխիկ վերադարձվող գումար կամ null</param>
+        /// <param name="cardAmountForReturn">Անկանխիկ վերադարձվող գումար կամ null</param>
+        /// <param name="prePaymentAmountForReturn">Օգտագործված կանխավճարի վերադարձվող գումար կամ null</param>
         public PrintReturnReceiptRequestModel(int seq, string crn, int returnTicketId, IEcrReturnItem[] returnItemList, double? cashAmountForReturn, double? cardAmountForReturn, decimal? prePaymentAmountForReturn)
             : this(seq, crn, returnTicketId)
         {
             SetReturnItems(returnItemList, cashAmountForReturn, cardAmountForReturn, prePaymentAmountForReturn);
         }
         #region External methods
+        /// <summary>
+        /// Լրացնում է վերադարձվող ապրանքները և կանխիկ/անկանխիկ գումարները
+        /// </summary>
+        /// <param name="itemList">Վերադարձվող ապրանքներ կամ null</param>
+        /// <param name="cashAmount">Կանխիկ վերադարձվող գումար կամ null</param>
+        /// <param name="cardAmount">Անկանխիկ վերադարձվող գումար կամ null</param>
         public void SetReturnItems(IEcrReturnItem[] itemList, double? cashAmount, double? cardAmount)
         {
             returnItemList = itemList;
             cashAmountForReturn = cashAmount;
             cardAmountForReturn = cardAmount;
         }
+        /// <summary>
+        /// Լրացնում է վերադարձվող ապրանքները, կանխիկ/անկանխիկ և կանխավճարի գումարները
+        /// </summary>
+        /// <param name="itemList">Վերադարձվող ապրանքներ կամ null</param>
+        /// <param name="cashAmount">Կանխիկ վերադարձվող գումար կամ null</param>
+        /// <param name="cardAmount">Անկանխիկ վերադարձվող գումար կամ null</param>
+        /// <param name="prePaymentAmount">Օգտագործված կանխավճարի վերադարձվող գումար կամ null</param>
         public void SetReturnItems(IEcrReturnItem[] itemList, double? cashAmount, double? cardAmount, decimal? prePaymentAmount)
         {
             SetReturnItems(itemList, cashAmount, cardAmount);
@@ -232,19 +337,31 @@ namespace CashReg.Models
     public class ReturnItem : IEcrReturnItem
     {
         #region External properties
-        //Ապրանքի տեղի հերթական համար
+        /// <summary>
+        /// Ապրանքի տողի հերթական համարը կտրոնում (4.5.6-ի rpid)
+        /// </summary>
         [JsonProperty("rpid")]
         public long RpId { get; private set; }
-        //Տվյալ տողի ապրանքի քանակը
+        /// <summary>
+        /// Տվյալ տողի վերադարձվող ապրանքի քանակը
+        /// </summary>
         [JsonProperty("quantity")]
         public double Quantity { get; private set; }
         #endregion
+        /// <summary>
+        /// Ստեղծում է վերադարձվող ապրանքի տողը
+        /// </summary>
+        /// <param name="rpId">Ապրանքի տողի հերթական համարը կտրոնում</param>
+        /// <param name="qty">Վերադարձվող քանակը</param>
         public ReturnItem(int rpId, double qty)
         {
             RpId = rpId;
             Quantity = qty;
         }
 
+        /// <summary>
+        /// Ապրանքի emark կոդերը (ՀԴՄ-ին այս դաշտով չեն ուղարկվում)
+        /// </summary>
         [JsonIgnore]
         public string[] Emarks { get; set; }
     }

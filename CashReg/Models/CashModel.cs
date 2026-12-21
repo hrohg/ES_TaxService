@@ -36,6 +36,14 @@
         #endregion
 
         #region Constructors
+        /// <summary>
+        /// Ստեղծում է կանխիկի մուտքի կամ ելքի հարցումը
+        /// </summary>
+        /// <param name="seqValue">Հարցման հերթական համարը</param>
+        /// <param name="amountValue">Գումարի չափը</param>
+        /// <param name="isCashInValue">true՝ կանխիկի մուտք, false՝ կանխիկի ելք</param>
+        /// <param name="cashierId">Գանձապահի համարը</param>
+        /// <param name="desc">Մեկնաբանություն</param>
         public CashModel(long seqValue, double amountValue, bool isCashInValue, int cashierId, string desc)
         {
             seq = seqValue;
