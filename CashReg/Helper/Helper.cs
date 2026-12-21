@@ -6,9 +6,17 @@ using System.Text;
 
 namespace CashReg.Helper
 {
+    /// <summary>
+    /// ՀԴՄ արձանագրության կոդավորում. SHA256 բանալի գաղտնաբառից և 3DES (ECB, PKCS7)
+    /// </summary>
     public static class Encryption
     {
         #region for Win XP SP3
+        /// <summary>
+        /// Գաղտնաբառից կազմում է 3DES բանալի. SHA256-ի առաջին 24 բայթը (SHA256Managed, աշխատում է նաև Win XP-ում)։
+        /// Դատարկ արժեքի դեպքում՝ 24 զրոյական բայթ
+        /// </summary>
+        /// <param name="value">Գաղտնաբառը</param>
         public static byte[] GetSHA256Hash(string value)
         {
             byte[] result = new byte[24];
@@ -21,6 +29,11 @@ namespace CashReg.Helper
             Buffer.BlockCopy(pasHash, 0, result, 0, 24);
             return result;
         }
+        /// <summary>
+        /// Տեքստը (UTF-8) կոդավորում է 3DES-ով։ Սխալի դեպքում հաղորդում է EcrResponse.OnException-ով և վերադարձնում null
+        /// </summary>
+        /// <param name="data">Կոդավորվող տեքստը</param>
+        /// <param name="key">24 բայթանոց բանալին</param>
         public static byte[] EncryptString3Des(string data, byte[] key)
         {
             try
@@ -58,6 +71,11 @@ namespace CashReg.Helper
             }
         }
 
+        /// <summary>
+        /// Վերծանում է 3DES-ով և վերադարձնում արդյունքը UTF-8 բայթերով։ Կոդավորման սխալի դեպքում հաղորդում է EcrResponse.OnException-ով և վերադարձնում null
+        /// </summary>
+        /// <param name="data">Կոդավորված բայթերը</param>
+        /// <param name="key">24 բայթանոց բանալին</param>
         public static byte[] DecryptBytes3Des(byte[] data, byte[] key)
         {
             var sData = EcrConverter.ConvertByteArrayToString(data);
@@ -89,6 +107,11 @@ namespace CashReg.Helper
                 return null;
             }
         }
+        /// <summary>
+        /// Վերծանում է 3DES-ով և վերադարձնում տեքստը։ Կոդավորման սխալի դեպքում հաղորդում է EcrResponse.OnException-ով և վերադարձնում null
+        /// </summary>
+        /// <param name="data">Կոդավորված բայթերը</param>
+        /// <param name="key">24 բայթանոց բանալին</param>
         public static string DecryptString3Des(byte[] data, byte[] key)
         {
             try
@@ -126,6 +149,10 @@ namespace CashReg.Helper
         #endregion
 
         #region Win 7 or higher, dont work for Win XP
+        /// <summary>
+        /// Նույնը, ինչ GetSHA256Hash-ը, SHA256CryptoServiceProvider-ով (Win 7 և ավելի նոր)
+        /// </summary>
+        /// <param name="value">Գաղտնաբառը</param>
         public static byte[] GetSHA256CryptoHash(string value)
         {
             byte[] result = new byte[24];
@@ -134,6 +161,11 @@ namespace CashReg.Helper
             Buffer.BlockCopy(pasHash, 0, result, 0, 24);
             return result;
         }
+        /// <summary>
+        /// Տեքստը (UTF-8) կոդավորում է 3DES-ով (Win 7 և ավելի նոր)։ Սխալի դեպքում նետում է exception
+        /// </summary>
+        /// <param name="input">Կոդավորվող տեքստը</param>
+        /// <param name="key">24 բայթանոց բանալին</param>
         public static byte[] TripleDesEncrypt(string input, byte[] key)
         {
             byte[] inputArray = UTF8Encoding.UTF8.GetBytes(input);
@@ -146,6 +178,11 @@ namespace CashReg.Helper
             tripleDES.Clear();
             return resultArray;
         }
+        /// <summary>
+        /// Վերծանում է 3DES-ով (Win 7 և ավելի նոր)։ Սխալի դեպքում նետում է exception
+        /// </summary>
+        /// <param name="inputArray">Կոդավորված բայթերը</param>
+        /// <param name="key">24 բայթանոց բանալին</param>
         public static byte[] TripleDesDecrypt(byte[] inputArray, byte[] key)
         {
             TripleDESCryptoServiceProvider tripleDES = new TripleDESCryptoServiceProvider();
@@ -160,8 +197,15 @@ namespace CashReg.Helper
         #endregion
     }
 
+    /// <summary>
+    /// Բայթերի ցուցադրման օգնական
+    /// </summary>
     public static class EcrConverter
     {
+        /// <summary>
+        /// Բայթերը տասական տեսքով՝ «-»-ով բաժանված (սխալների տեքստի համար)
+        /// </summary>
+        /// <param name="data">Բայթերը</param>
         public static string ConvertByteArrayToString(byte[] data)
         {
             return data.Aggregate(String.Empty, (current, b) => String.Format("{0}{1}{2}", current, String.IsNullOrEmpty(current) ? "" : "-", b));

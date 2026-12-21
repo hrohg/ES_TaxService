@@ -13,14 +13,41 @@ namespace CashReg.Helper
     public class EcrSettings : IEcrSettings
     {
         #region External properties
+        /// <summary>
+        /// ՀԴՄ-ի IP հասցեն
+        /// </summary>
         public string Ip { get; set; }
+        /// <summary>
+        /// ՀԴՄ-ի TCP պորտը
+        /// </summary>
         public int Port { get; set; }
+        /// <summary>
+        /// ՀԴՄ-ի հետ կապի գաղտնաբառը (դրանից կազմվում է մուտքի կոդավորման բանալին)
+        /// </summary>
         public string Password { get; set; }
+        /// <summary>
+        /// ՀԴՄ-ի գրանցման համարը
+        /// </summary>
         public string Crn { get; set; }
+        /// <summary>
+        /// Գանձապահը (համար և PIN), որով կատարվում է օպերատորի մուտքը
+        /// </summary>
         public EcrCashier EcrCashier { get; set; }
+        /// <summary>
+        /// Օպերատորի բաժինները
+        /// </summary>
         public List<Department> TypeOfOperatorDeps { get; set; }
+        /// <summary>
+        /// Գանձապահի բաժինը (օրինակ՝ պարզ կտրոնի լռելյայն բաժինը)
+        /// </summary>
         public Department CashierDepartment { get; set; }
+        /// <summary>
+        /// Օգտագործվում է արտաքին տպիչ
+        /// </summary>
         public bool UseExternalPrinter { get; set; }
+        /// <summary>
+        /// Ծրագրի (ՀԴՄ-ին միացող սարքի) IP հասցեն
+        /// </summary>
         public string ApplicationIp { get; set; }
         #endregion
 

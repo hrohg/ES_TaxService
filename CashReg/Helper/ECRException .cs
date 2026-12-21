@@ -5,7 +5,7 @@ using System.Linq;
 namespace CashReg.Helper
 {
     /// <summary>
-    /// 
+    /// ՀԴՄ-ի կամ DLL-ի գործողության արդյունքը (պատասխանի կոդ և նկարագրություն)
     /// </summary>
     public class EcrResponse
     {
@@ -14,12 +14,16 @@ namespace CashReg.Helper
         /// </summary>
         public enum ResponseCodes
         {
-            ResponseIsNull = 1,
-            UnknownError = 0,
             /// <summary>
-            /// Լրացուցիչ սխալներ
+            /// Ներքին. ՀԴՄ-ի պատասխանը (գլխագիրը) բացակայում է
             /// </summary>
+            ResponseIsNull = 1,
+            /// <summary>
+            /// Ներքին. անհայտ սխալ
+            /// </summary>
+            UnknownError = 0,
 
+            // Լրացուցիչ սխալներ
             /// <summary>
             /// ՀԴՄ հարցման սխալ (Timeout)
             /// </summary>
@@ -347,13 +351,29 @@ namespace CashReg.Helper
             /// Անհայտ սխալ
             /// </summary>
             UNKNOWN_RESPONSE_CODE = -1,
+            /// <summary>
+            /// Օգտվողը գոյություն չունի (նույն կոդը, ինչ WRONG_USER-ը)
+            /// </summary>
             ERROR_NO_USER = 121,
+            /// <summary>
+            /// Պարզ կտրոնը թույլատրված չէ (ՀԴՄ-ի 410 կոդը)
+            /// </summary>
             SIMPLE_RECEIPT_NOT_ALLOWED = 410,
             #endregion
 
         }
+        /// <summary>
+        /// Պատասխանի կոդը
+        /// </summary>
         public ResponseCodes Code { get; protected set; }
+        /// <summary>
+        /// Պատասխանի կոդի նկարագրությունը
+        /// </summary>
         public string Description { get => GetExceptionDescription(Code); }
+        /// <summary>
+        /// Ստեղծում է արդյունքը նշված կոդով
+        /// </summary>
+        /// <param name="responseCode">Պատասխանի կոդը</param>
         public EcrResponse(ResponseCodes responseCode)
         {
             Code = responseCode;
@@ -385,6 +405,10 @@ namespace CashReg.Helper
             }
         }
 
+        /// <summary>
+        /// Վերադարձնում է կոդը, եթե այն ResponseCodes-ում սահմանված է, հակառակ դեպքում՝ UNKNOWN_RESPONSE_CODE
+        /// </summary>
+        /// <param name="value">Ստացված կոդը</param>
         public static ResponseCodes GetException(ResponseCodes value)
         {
             foreach (var t in ((ResponseCodes[])Enum.GetValues(typeof(ResponseCodes))).Where(t => t == value))
@@ -395,6 +419,10 @@ namespace CashReg.Helper
         }
 
         #region Excaption descriptions
+        /// <summary>
+        /// Կոդի նկարագրությունը հայերեն (անհայտ կոդի դեպքում՝ «Անհայտ սխալ»)
+        /// </summary>
+        /// <param name="value">Պատասխանի կոդը</param>
         public static string GetExceptionDescription(ResponseCodes value)
         {
             string errorDescription = null;
@@ -721,6 +749,10 @@ namespace CashReg.Helper
         }
         #endregion
 
+        /// <summary>
+        /// Ներքին սխալի հաղորդում. գրվում է EcrLogger-ում (եթե լոգը միացված է)
+        /// </summary>
+        /// <param name="message">Սխալի հաղորդագրությունը</param>
         public static void OnException(string message)
         {
             EcrLogger.Log(message);

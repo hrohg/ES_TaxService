@@ -10,13 +10,13 @@ namespace CashReg.Helper
     #region Objects
 
     /// <summary>
-    /// 
+    /// Օպերատորի մուտքի պատասխանը (սեսիայի բանալի)
     /// </summary>
     public class Session
     {
         private string _key;
         /// <summary>
-        /// 
+        /// Սեսիայի բանալին Base64 տեսքով
         /// </summary>
         public string key { get { return _key; } set { _key = value; } }
     }
@@ -26,23 +26,40 @@ namespace CashReg.Helper
     /// </summary>
     public class EcrDateTime
     {
+        /// <summary>
+        /// Սարքի ամսաթիվը և ժամը (տեքստ, ինչպես ստացվել է ՀԴՄ-ից)
+        /// </summary>
         public string dt { get; set; }
     }
 
     /// <summary>
-    /// 
+    /// ՀԴՄ գանձապահ (օպերատոր)՝ համար և PIN կոդ
     /// </summary>
     [Serializable]
     public class EcrCashier : IEcrCashier
     {
         private int _cashier;
         private string _pin;
+        /// <summary>
+        /// Գանձապահի (օպերատորի) համարը
+        /// </summary>
         public int Cashier { get { return _cashier; } set { _cashier = value; } }
+        /// <summary>
+        /// Գանձապահի PIN կոդը
+        /// </summary>
         public string Pin { get { return _pin; } set { _pin = value; } }
+        /// <summary>
+        /// Դատարկ գանձապահ (սերիալիզացիայի համար)
+        /// </summary>
         public EcrCashier()
         {
 
         }
+        /// <summary>
+        /// Ստեղծում է գանձապահը
+        /// </summary>
+        /// <param name="cashier">Գանձապահի համարը</param>
+        /// <param name="pin">Գանձապահի PIN կոդը</param>
         public EcrCashier(short cashier, string pin)
             : this()
         {
@@ -96,7 +113,9 @@ namespace CashReg.Helper
     [Serializable]
     public class PaymentSystemsModel
     {
-        //Վճարային համակարգեր
+        /// <summary>
+        /// ՀԴՄ սարքում առկա վճարային համակարգերը
+        /// </summary>
         public List<PaymentSystem> PaymentSystems;
     }
 
@@ -183,6 +202,9 @@ namespace CashReg.Helper
         public string text = string.Empty;
     }
 
+    /// <summary>
+    /// Կտրոնի ապրանք (4.5.4-ի items տարր)։ Արժեքները կլորացվում և կրճատվում են ՀԴՄ-ի սահմանափակումներով
+    /// </summary>
     [Serializable]
     public class EcrProduct : IEcrProduct
     {
@@ -198,38 +220,71 @@ namespace CashReg.Helper
         #endregion
 
         #region Extrnal properties
+        /// <summary>
+        /// ՀԴՄ-ի բաժնի համարը
+        /// </summary>
         public int dep { get; set; }
+        /// <summary>
+        /// Քանակ (կլորացվում է մինչև 3 նիշ)
+        /// </summary>
         public decimal qty { get { return _qty; } set { _qty = Math.Round(value, 3); } }
+        /// <summary>
+        /// Միավորի գին (կլորացվում է մինչև 2 նիշ)
+        /// </summary>
         public decimal price { get { return _price; } set { _price = Math.Round(value, 2); } }
 
+        /// <summary>
+        /// Զեղչ (կլորացվում է մինչև 2 նիշ) կամ null
+        /// </summary>
         public decimal? discount
         {
             get { return _discount; }
             set { _discount = value!=null? Math.Round(value.Value, 2):(decimal?) null; }
         }
 
+        /// <summary>
+        /// Զեղչի տեսակը (DiscountType) կամ null
+        /// </summary>
         public int? discountType { get; set; }
 
+        /// <summary>
+        /// Լրացուցիչ զեղչ (կլորացվում է մինչև 2 նիշ) կամ null
+        /// </summary>
         public decimal? additionalDiscount
         {
             get { return _additionalDiscount; }
             set { _additionalDiscount = value != null ? Math.Round(value.Value, 2) : (decimal?)null; }
         }
 
+        /// <summary>
+        /// Լրացուցիչ զեղչի տեսակը (DiscountType) կամ null
+        /// </summary>
         public int? additionalDiscountType { get; set; }
-        
+
+        /// <summary>
+        /// Ապրանքի կոդ (կրճատվում է մինչև 50 նիշ)
+        /// </summary>
         public string productCode
         {
             get { return !string.IsNullOrEmpty(_productCode) && _productCode.Length > 50 ? _productCode.Substring(0, 50) : _productCode; }
             set { _productCode = value; }
         }
 
+        /// <summary>
+        /// Ապրանքի անվանում (կրճատվում է մինչև 25 նիշ)
+        /// </summary>
         public string productName
         {
             get { return !string.IsNullOrEmpty(_productName) && _productName.Length > 25 ? _productName.Substring(0, 25) : _productName; }
             set { _productName = value; }
         }
+        /// <summary>
+        /// ԱԴԳՏ կոդ կամ null
+        /// </summary>
         public string adgCode { get; set; }
+        /// <summary>
+        /// Չափման միավոր (կրճատվում է մինչև 50 նիշ)
+        /// </summary>
         public string unit
         {
             get { return !string.IsNullOrEmpty(_unit) && _unit.Length > 50 ? _unit.Substring(0, 50) : _unit; }
@@ -239,6 +294,12 @@ namespace CashReg.Helper
         #endregion
 
         #region Constructors
+        /// <summary>
+        /// Ստեղծում է ապրանքը (ԱԴԳՏ կոդը՝ null)
+        /// </summary>
+        /// <param name="code">Ապրանքի կոդ</param>
+        /// <param name="product">Ապրանքի անվանում</param>
+        /// <param name="mu">Չափման միավոր</param>
         public EcrProduct(string code, string product, string mu)
         {
             adgCode = null;
@@ -249,6 +310,10 @@ namespace CashReg.Helper
         #endregion
     }
 
+    /// <summary>
+    /// Վճարման գումարները և վճարային համակարգը (կտրոնի տպման և վերադարձի համար)։
+    /// Գումարները կլորացվում են մինչև 2 նիշ
+    /// </summary>
     [Serializable]
     public class EcrPaid : IEcrPaid
     {
@@ -261,33 +326,51 @@ namespace CashReg.Helper
         #endregion
 
         #region External properties
+        /// <summary>
+        /// Կանխիկ (առձեռն) գումար կամ null
+        /// </summary>
         public double? PaidAmount
         {
             get { return _paidAmount; }
             set { _paidAmount = value.HasValue ? Math.Round(value.Value, 2) : (double?)null; }
         }
+        /// <summary>
+        /// Անկանխիկ գումար կամ null
+        /// </summary>
         public double? PaidAmountCard
         {
             get { return _paidAmountCard; }
             set { _paidAmountCard = value.HasValue? Math.Round(value.Value, 2): (double?)null;}
         }
+        /// <summary>
+        /// Մասնակի վճարման գումար (լռելյայն՝ 0)
+        /// </summary>
         public double? PartialAmount
         {
             get { return _partialAmount; }
             set { _partialAmount = value.HasValue? Math.Round(value.Value, 2): (double?)null; }
         }
+        /// <summary>
+        /// Կանխավճարի օգտագործման գումար (լռելյայն՝ 0)
+        /// </summary>
         public double? PrePaymentAmount
         {
             get { return _prePaymentAmount; }
             set { _prePaymentAmount = value.HasValue? Math.Round(value.Value, 2): (double?)null; ; }
         }
+        /// <summary>
+        /// Անկանխիկ վճարման համար օգտագործվում է արտաքին POS տերմինալ
+        /// </summary>
         public bool UseExtPos { get; set; }
+        /// <summary>
+        /// Վճարային համակարգի կոդը (UseExtPos-ը false-ի դեպքում) կամ null
+        /// </summary>
         public int? PaymentSystem { get; set; }
         #endregion
     }
 
     /// <summary>
-    /// 
+    /// Կտրոնի լրացուցիչ տվյալներ (գնորդի ՀՎՀՀ, emark կոդեր)
     /// </summary>
     [Serializable]
     public class EcrTickedAdditionalData : IEcrTickedAdditonalData

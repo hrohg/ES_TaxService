@@ -32,6 +32,10 @@ namespace CashReg.Helper
             _logFilePath = null;
         }
 
+        /// <summary>
+        /// Գրում է հաղորդագրությունը ֆայլում (ամսաթիվ և ժամ), եթե լոգը միացված է։ Ֆայլի սխալները անտեսվում են
+        /// </summary>
+        /// <param name="message">Հաղորդագրությունը</param>
         public static void Log(string message)
         {
             var path = _logFilePath;
