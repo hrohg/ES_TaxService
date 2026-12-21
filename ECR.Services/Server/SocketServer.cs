@@ -186,6 +186,15 @@ namespace ECR.Services.Server
                             break;
 
                         case EcrExecuiteActions.LogoutOperator:
+                            // 4.5.3 Logout-ին ՀԴՄ-ն պատասխան չի ուղարկում. հարցումը փոխանցվում է առանց պատասխանի սպասման,
+                            // կլիենտին ոչինչ չի ուղարկվում, և կապը փակվում է
+                            if (ecrRequestManager != null && ecrRequestManager.IsConnected)
+                            {
+                                ecrRequestManager.TrySendRequest(request);
+                            }
+                            isListening = false;
+                            break;
+
                         case EcrExecuiteActions.PrintLatestTicket:
                         case EcrExecuiteActions.PrintEcrReport:
                         case EcrExecuiteActions.PrintReportX:
@@ -201,7 +210,7 @@ namespace ECR.Services.Server
                             response = ecrRequestManager.TryReceiveResponse();
                             Send(client, response);
                             // Կապը փակվում է միայն logout-ից հետո, որ կլիենտը կարողանա ավարտել սեսիան
-                            isListening = ecrRequest.Code != EcrExecuiteActions.LogoutOperator;
+                            isListening = true;
                             break;
 
                         case EcrExecuiteActions.CheckEcrConnection:

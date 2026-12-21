@@ -260,13 +260,10 @@ namespace CashReg.Managers
             IsOperatorLogin = false;
             try
             {
+                // 4.5.3 Logout-ին ՀԴՄ-ն պատասխան չի ուղարկում. պատասխանի սպասումը կախում էր գործողությունը
+                // մինչև ՀԴՄ-ն կփակեր կապը (~60 վրկ)
                 Socket.Send(request, request.Length, 0);
-                var responce = new byte[11];
-                ReceiveAll(responce);
-                var response = new EcrResponseModel(responce, SessionKey);
-                //Response = response.ResponseCode;
-
-                return response.HasResponse;
+                return true;
             }
             catch (Exception ex)
             {
@@ -309,6 +306,52 @@ namespace CashReg.Managers
                 //product.Dep = _cashierDepartment.Id;
                 requestObject.Add(product);
             }
+            return SendPrintReceiptRequest(requestObject);
+        }
+
+        /// <summary>
+        /// 4.5.4 Կանխավճարի կտրոնի տպում (mode = 3, պահանջվում է ընթացիկ սեսիա)
+        /// Կտրոնը ապրանքներ և emark կոդեր չի պարունակում. կանխավճարի գումարը փոխանցվում է
+        /// paid.PaidAmount (կանխիկ) և paid.PaidAmountCard (անկանխիկ) դաշտերով։
+        /// </summary>
+        /// <param name="paid">Կանխավճարի գումարները (կանխիկ, անկանխիկ) և վճարային համակարգը</param>
+        /// <param name="partnerTin">Գնորդի ՀՎՀՀ կամ null</param>
+        /// <returns>ՀԴՄ-ի պատասխանը կամ null՝ սխալի դեպքում</returns>
+        public ResponseReceiptModel PrintPrepaymentTicket(IEcrPaid paid, string partnerTin)
+        {
+            if (paid == null)
+            {
+                return null;
+            }
+            var cash = paid.PaidAmount ?? 0;
+            var card = paid.PaidAmountCard ?? 0;
+            if (cash < 0 || card < 0 || cash + card <= 0)
+            {
+                Response = new EcrResponse(EcrResponse.ResponseCodes.EcrRequestException);
+                SendError(Response.Code, "PrintPrepaymentTicket: Կանխավճարի գումարը պետք է լինի դրական, իսկ կանխիկ և անկանխիկ գումարները՝ ոչ բացասական:");
+                return null;
+            }
+            var requestObject = new RequestPrintReceiptModel(++Seq)
+            {
+                paidAmount = cash,
+                paidAmountCard = card,
+                // Կանխավճարի կտրոնում մասնակի վճարում և կանխավճարի օգտագործում չի լինում
+                partialAmount = 0,
+                prePaymentAmount = 0,
+                mode = (int)InvoiceMode.PrepaymentMode,
+                useExtPOS = paid.UseExtPos,
+                PaymentSystem = paid.PaymentSystem,
+                partnerTin = string.IsNullOrWhiteSpace(partnerTin) ? null : partnerTin.Trim(),
+                eMarks = null,
+            };
+            return SendPrintReceiptRequest(requestObject);
+        }
+
+        /// <summary>
+        /// Կտրոնի տպման հարցման ուղարկում ՀԴՄ և պատասխանի ստացում (ապրանքներով կամ կանխավճարի կտրոն)
+        /// </summary>
+        private ResponseReceiptModel SendPrintReceiptRequest(RequestPrintReceiptModel requestObject)
+        {
             int errorPos = 0;
             try
             {
@@ -496,7 +539,10 @@ namespace CashReg.Managers
             {
                 cashAmountForReturn = paid != null ? paid.PaidAmount ?? 0 : 0;
                 cardAmountForReturn = paid != null ? paid.PaidAmountCard ?? 0 : 0;
-                prePaymentAmountForReturn = paid != null ? (decimal)(paid.PrePaymentAmount ?? 0) : 0;
+                // Կանխավճարի դաշտն ուղարկվում է միայն դրական գումարի դեպքում (null՝ ինչպես նախկինում),
+                // կանխավճար չօգտագործած կտրոնի համար ՀԴՄ-ն կարող է մերժել այդ դաշտով հարցումը
+                var prePayment = paid != null ? paid.PrePaymentAmount ?? 0 : 0;
+                prePaymentAmountForReturn = prePayment > 0 ? (decimal)prePayment : (decimal?)null;
             }
 
             var requestObject = new PrintReturnReceiptRequestModel(++Seq, string.IsNullOrEmpty(crn) ? Crn : crn, returnTicketValue, returnItemsList, cashAmountForReturn, cardAmountForReturn, prePaymentAmountForReturn);

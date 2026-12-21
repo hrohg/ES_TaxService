@@ -3,10 +3,38 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:local="clr-namespace:Ecr.Manager.Views"
-        mc:Ignorable="d"
-        Title="PrepaymentWindow" Height="450" Width="800">
+        xmlns:dataType="clr-namespace:Ecr.Manager.ViewModels"
+        d:DataContext="{d:DesignInstance Type=dataType:PrepaymentViewModel}"
+        mc:Ignorable="d" Width="Auto" Height="Auto"
+        Title="Կանխավճարի կտրոն" Topmost="True" SizeToContent="WidthAndHeight" ResizeMode="NoResize" WindowStartupLocation="CenterScreen">
     <Grid>
-        
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <Grid Grid.Row="0" Margin="3">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="150"/>
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            <TextBlock Grid.Row="0" Grid.Column="0" Text="Առձեռն վճարվող գումար:" HorizontalAlignment="Right" Margin="3"/>
+            <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding CashAmount, UpdateSourceTrigger=PropertyChanged}" HorizontalContentAlignment="Right" Margin="0 3"/>
+            <TextBlock Grid.Row="1" Grid.Column="0" Text="Անկանխիկ վճարվող գումար:" HorizontalAlignment="Right" Margin="3"/>
+            <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding CardAmount, UpdateSourceTrigger=PropertyChanged}" HorizontalContentAlignment="Right" Margin="0 3"/>
+            <TextBlock Grid.Row="2" Grid.Column="0" Text="Գնորդի ՀՎՀՀ:" HorizontalAlignment="Right" Margin="3"/>
+            <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding PartnerTin, UpdateSourceTrigger=PropertyChanged}" HorizontalContentAlignment="Right" MaxLength="8" Margin="0 3"/>
+            <TextBlock Grid.Row="3" Grid.Column="0" Text="Ընդամենը:" HorizontalAlignment="Right" Margin="3"/>
+            <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding Total, StringFormat={}{0:0.##}}" HorizontalAlignment="Right" Margin="3" FontWeight="Bold"/>
+        </Grid>
+        <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="3">
+            <Button Content="Տպել" Margin="3" Command="{Binding PrintCommand}" IsDefault="True" Width="80"/>
+            <Button Content="Չեղարկել" Margin="0 3" Click="CancelButton_Click" Width="80"/>
+        </StackPanel>
     </Grid>
 </Window>

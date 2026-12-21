@@ -1,15 +1,5 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
+﻿using Ecr.Manager.ViewModels;
 using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Documents;
-using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Shapes;
 
 namespace Ecr.Manager.Views
 {
@@ -18,9 +8,18 @@ namespace Ecr.Manager.Views
     /// </summary>
     public partial class PrepaymentWindow : Window
     {
-        public PrepaymentWindow()
+        public PrepaymentWindow(PrepaymentViewModel viewModel)
         {
             InitializeComponent();
+            DataContext = viewModel;
+            // «Տպել»-ը պատուհանը փակում է միայն հաջող տպումից հետո.
+            // ստուգման կամ ՀԴՄ-ի սխալի դեպքում պատուհանը մնում է բաց, որ օգտվողը ուղղի մուտքագրածը
+            if (viewModel != null) viewModel.CloseRequested += (s, e) => Close();
+        }
+
+        private void CancelButton_Click(object sender, RoutedEventArgs e)
+        {
+            this.Close();
         }
     }
 }

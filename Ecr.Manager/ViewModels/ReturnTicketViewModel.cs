@@ -179,13 +179,9 @@ namespace Ecr.Manager.ViewModels
                 }
             }
 
-            // returnTicketId-ն այն կտրոնի համարն է, որով կտրոնը բեռնվել է (ձեռնարկ 4.5.7՝ «Վերադարձվող կտրոնի համար»)։
-            // Եթե այն թիվ չէ, օգտագործվում է նախկին արժեքը՝ rseq
-            int returnTicketId;
-            if (!int.TryParse(_loadedReceiptId, NumberStyles.Integer, CultureInfo.InvariantCulture, out returnTicketId))
-            {
-                returnTicketId = (int)TicketData.rseq;
-            }
+            // returnTicketId-ն վերցվում է ՀԴՄ-ի պատասխանից (4.5.6-ի rseq), ինչպես նախկինում
+            // (մուտքագրված համարով ուղարկելու ժամանակ ստացվում էր 410 սխալ, պատճառը հաստատված չէ)
+            var returnTicketId = (int)TicketData.rseq;
 
             _errorReported = false;
             try

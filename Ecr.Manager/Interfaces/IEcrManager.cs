@@ -74,6 +74,15 @@ namespace Ecr.Manager.Interfaces
         /// <returns></returns>
         ResponseReceiptModel PrintReceiptTicket(List<IEcrProduct> productItems, IEcrPaid paid, IEcrTickedAdditonalData tickedAdditonalData);
         /// <summary>
+        /// ՀԴՄ կանխավճարի կտրոնի տպում (mode = 3)։
+        /// Եթե գումար փոխանցված չէ (paid-ը null է կամ կանխիկ և անկանխիկ գումարները 0 են),
+        /// բացվում է կանխավճարի պատուհանը, որտեղ օգտվողը լրացնում է տվյալները։
+        /// </summary>
+        /// <param name="paid">Կանխավճարի գումարները (կանխիկ, անկանխիկ) և վճարային համակարգը կամ null</param>
+        /// <param name="partnerTin">Գնորդի ՀՎՀՀ կամ null</param>
+        /// <returns>ՀԴՄ-ի պատասխանը կամ null՝ սխալի, դադարեցման կամ չեղարկման դեպքում</returns>
+        ResponseReceiptModel PrintPrepaymentTicket(IEcrPaid paid, string partnerTin);
+        /// <summary>
         /// ՀԴՄ վերջին կտրոնի կրկնօրինակի տպում
         /// </summary>
         /// <param name="getResponse">Չի օգտագործվում, պահված է համատեղելիության համար (4.5.5-ը պատասխանի մարմին չունի)</param>

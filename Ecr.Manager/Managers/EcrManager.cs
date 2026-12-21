@@ -153,13 +153,85 @@ namespace Ecr.Manager.Managers
                 return null;
             }
 
+            if (!TrySelectPaymentSystem(paid, "ՀԴՄ կտրոնի տպում"))
+            {
+                return null;
+            }
+
+            EcrAdapter = new EcrPrintTicketAdapter(EcrSettings, OnMessage, OnError);
+            var result = ((EcrPrintTicketAdapter)EcrAdapter).PrintReceiptTicket(productItems, paid, tickedAdditonalData);
+            Result = EcrAdapter.Result;
+            return result;
+        }
+
+        /// <summary>
+        /// 4.5.4 ՀԴՄ կանխավճարի կտրոնի տպում (mode = 3)։
+        /// Եթե գումար փոխանցված չէ (paid-ը null է կամ կանխիկ և անկանխիկ գումարները 0 են),
+        /// բացվում է կանխավճարի պատուհանը, որտեղ օգտվողը լրացնում է տվյալները (կանչել STA thread-ից)։
+        /// </summary>
+        /// <param name="paid">Կանխավճարի գումարները (կանխիկ, անկանխիկ) և վճարային համակարգը կամ null</param>
+        /// <param name="partnerTin">Գնորդի ՀՎՀՀ կամ null</param>
+        /// <returns>ՀԴՄ-ի պատասխանը կամ null՝ սխալի, դադարեցման կամ չեղարկման դեպքում</returns>
+        public ResponseReceiptModel PrintPrepaymentTicket(IEcrPaid paid, string partnerTin)
+        {
+            if (paid == null || ((paid.PaidAmount ?? 0) == 0 && (paid.PaidAmountCard ?? 0) == 0))
+            {
+                return ShowPrepaymentWindow(paid, partnerTin);
+            }
+
+            if (!string.IsNullOrEmpty(partnerTin) && paid.PaidAmount > 0)
+            {
+                MessageManager.ShowMessage("Իրավաբանական անձանց կանխիկ վաճառքն արգելված է: Կանխավճարի կտրոնի տպումը դադարեցվել է:", "Կանխավճարի կտրոնի տպում");
+                return null;
+            }
+
+            if (!TrySelectPaymentSystem(paid, "Կանխավճարի կտրոնի տպում"))
+            {
+                return null;
+            }
+
+            EcrAdapter = new EcrPrintTicketAdapter(EcrSettings, OnMessage, OnError);
+            var result = ((EcrPrintTicketAdapter)EcrAdapter).PrintPrepaymentTicket(paid, partnerTin);
+            Result = EcrAdapter.Result;
+            return result;
+        }
+
+        /// <summary>
+        /// Կանխավճարի կտրոնի պատուհանի ցուցադրում (4.5.4, mode = 3)՝ գումարները մուտքագրելու համար։
+        /// ՀՎՀՀ-ն նախապես լրացվում է փոխանցված արժեքով, useExtPos-ը և վճարային համակարգը վերցվում են paid-ից։
+        /// Պատուհանը փակվում է հաջող տպումից կամ «Չեղարկել»-ից հետո։
+        /// </summary>
+        /// <param name="paid">useExtPos-ի և վճարային համակարգի աղբյուր կամ null</param>
+        /// <param name="partnerTin">Գնորդի ՀՎՀՀ կամ null</param>
+        /// <returns>ՀԴՄ-ի պատասխանը կամ null, եթե կտրոն չի տպվել (Result-ում՝ CanceledByUser, եթե տպում չի փորձվել)</returns>
+        [STAThread]
+        private ResponseReceiptModel ShowPrepaymentWindow(IEcrPaid paid, string partnerTin)
+        {
+            var vm = new PrepaymentViewModel(this, partnerTin, paid != null && paid.UseExtPos, paid != null ? paid.PaymentSystem : null);
+            var window = new PrepaymentWindow(vm);
+            window.ShowDialog();
+            // Պատուհանը DialogResult չի դնում, արդյունքը վերցնում ենք ViewModel-ից.
+            // Տպում չի փորձվել՝ օգտագործողը փակել է պատուհանը
+            Result = vm.Result ?? new EcrResponse(ResponseCodes.CanceledByUser);
+            return vm.Response;
+        }
+
+        /// <summary>
+        /// Անկանխիկ վճարման դեպքում (եթե արտաքին POS չէ և վճարային համակարգը նշված չէ)
+        /// ստանում է ՀԴՄ վճարային համակարգերը և, եթե մեկից ավելի են, տալիս է ընտրել։
+        /// </summary>
+        /// <param name="paid">Վճարման տվյալներ, որոնց PaymentSystem-ը լրացվում է ընտրությամբ</param>
+        /// <param name="caption">Սխալի պատուհանի վերնագիր</param>
+        /// <returns>false, եթե տպումը պետք է դադարեցվի</returns>
+        private bool TrySelectPaymentSystem(IEcrPaid paid, string caption)
+        {
             if (paid.PaidAmountCard.HasValue && paid.PaidAmountCard > 0 && !paid.UseExtPos && paid.PaymentSystem == null)
             {
                 List<PaymentSystem> paymentSystems = GetPaymentSystems();
                 if (Result.Code != ResponseCodes.Ok)
                 {
-                    OnError("ՀԴՄ-ից վճարային համակարգերի ցանկը ստանալ հնարավոր չէ: ՀԴՄ կտրոնի տպումը դադարեցվել է:", "ՀԴՄ կտրոնի տպում");
-                    return null;
+                    OnError("ՀԴՄ-ից վճարային համակարգերի ցանկը ստանալ հնարավոր չէ: ՀԴՄ կտրոնի տպումը դադարեցվել է:", caption);
+                    return false;
                 }
 
                 if (paymentSystems.Count > 1)
@@ -170,18 +242,14 @@ namespace Ecr.Manager.Managers
 
                     if (paymentSystemModels == null || !paymentSystemModels.Any())
                     {
-                        OnError("Անկանխիկ վճարային համակարգ ընտրված չէ: ՀԴՄ կտրոնի տպումը դադարեցվել է:", "ՀԴՄ կտրոնի տպում");
-                        return null;
+                        OnError("Անկանխիկ վճարային համակարգ ընտրված չէ: ՀԴՄ կտրոնի տպումը դադարեցվել է:", caption);
+                        return false;
                     }
                     paymentSystem = paymentSystemModels.FirstOrDefault();
                     paid.PaymentSystem = paymentSystem != null ? paymentSystem.Code : (int?)null;
                 }
             }
-
-            EcrAdapter = new EcrPrintTicketAdapter(EcrSettings, OnMessage, OnError);
-            var result = ((EcrPrintTicketAdapter)EcrAdapter).PrintReceiptTicket(productItems, paid, tickedAdditonalData);
-            Result = EcrAdapter.Result;
-            return result;
+            return true;
         }
 
         /// <summary>
