@@ -6,8 +6,17 @@ using System.Collections.Generic;
 namespace CashReg.Adapters
 {
 
+    /// <summary>
+    /// ՀԴՄ-ի կարգավորման ադապտեր (էջագլուխ, էջատակ, լոգո)
+    /// </summary>
     public class EcrConfigAdapter : EcrAdapterBase
     {
+        /// <summary>
+        /// Ստեղծում է ՀԴՄ-ի կարգավորման ադապտերը և դրա RequestsManager-ը
+        /// </summary>
+        /// <param name="ecrSettings">ՀԴՄ կարգավորումներ</param>
+        /// <param name="messageCallback">Հաղորդագրությունների callback</param>
+        /// <param name="exceptionCallback">Սխալների callback</param>
         public EcrConfigAdapter(IEcrSettings ecrSettings, Action<string> messageCallback, Action<Exception> exceptionCallback) : base(ecrSettings, messageCallback, exceptionCallback)
         {
 

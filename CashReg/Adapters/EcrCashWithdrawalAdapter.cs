@@ -5,8 +5,17 @@ using System;
 
 namespace CashReg.Adapters
 {
+    /// <summary>
+    /// Կանխիկի մուտքի և ելքի ադապտեր (4.5.8)
+    /// </summary>
     public class EcrCashWithdrawalAdapter : EcrAdapterBase
     {
+        /// <summary>
+        /// Ստեղծում է կանխիկի մուտքի և ելքի ադապտերը և դրա RequestsManager-ը
+        /// </summary>
+        /// <param name="ecrSettings">ՀԴՄ կարգավորումներ</param>
+        /// <param name="messageCallback">Հաղորդագրությունների callback</param>
+        /// <param name="exceptionCallback">Սխալների callback</param>
         public EcrCashWithdrawalAdapter(IEcrSettings ecrSettings, Action<string> messageCallback, Action<Exception> exceptionCallback) : base(ecrSettings, messageCallback, exceptionCallback) { }
 
 

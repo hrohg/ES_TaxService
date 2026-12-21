@@ -4,9 +4,18 @@ using System;
 
 namespace CashReg.Adapters
 {
+    /// <summary>
+    /// ՀԴՄ-ից տվյալների ստացման ադապտեր (օպերատորներ, բաժիններ, վճարային համակարգեր և այլն)
+    /// </summary>
     public class EcrDataAdapter : EcrAdapterBase
     {
 
+        /// <summary>
+        /// Ստեղծում է տվյալների ստացման ադապտերը և դրա RequestsManager-ը
+        /// </summary>
+        /// <param name="ecrSettings">ՀԴՄ կարգավորումներ</param>
+        /// <param name="messageCallback">Հաղորդագրությունների callback</param>
+        /// <param name="exceptionCallback">Սխալների callback</param>
         public EcrDataAdapter(IEcrSettings ecrSettings, Action<string> messageCallback, Action<Exception> exceptionCallback) : base(ecrSettings, messageCallback, exceptionCallback) { }
 
         /// <summary>

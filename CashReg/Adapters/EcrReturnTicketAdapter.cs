@@ -6,11 +6,14 @@ using CashReg.Models;
 
 namespace CashReg.Adapters
 {
+    /// <summary>
+    /// Վերադարձի կտրոնների ադապտեր (4.5.3, 4.5.6, 4.5.7)։ Աշխատում է ReturnReceiptManager-ով
+    /// </summary>
     public class EcrReturnTicketAdapter : EcrAdapterBase
     {
         #region Constructors
         /// <summary>
-        ///
+        /// Ստեղծում է վերադարձի ադապտերը և դրա ReturnReceiptManager-ը
         /// </summary>
         /// <param name="ecrSettings">ՀԴՄ կարգավորումներ</param>
         /// <param name="messageCallback">Հաղորդագրությունների callback</param>
@@ -57,6 +60,13 @@ namespace CashReg.Adapters
         }
 
 
+        /// <summary>
+        /// 4.5.7 ՀԴՄ վերադարձի կտրոնի տպում՝ կարգավորումների Crn-ով
+        /// </summary>
+        /// <param name="ticketNumber">Վերադարձվող կտրոնի համար (4.5.6-ի receiptId)</param>
+        /// <param name="returnItemsList">Մասնակի վերադարձի ապրանքներ, null՝ ամբողջական վերադարձ</param>
+        /// <param name="paid">Մասնակի վերադարձի գումարներ</param>
+        /// <returns>Տպված կտրոնի պատասխանը կամ null</returns>
         public ResponseReceiptModel PrintReceiptReturnTicket(int ticketNumber, IEcrReturnItem[] returnItemsList = null, EcrPaid paid = null)
         {
             return PrintReceiptReturnTicket(ticketNumber, returnItemsList, paid, null);

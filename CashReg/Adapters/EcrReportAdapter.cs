@@ -5,8 +5,17 @@ using System;
 
 namespace CashReg.Adapters
 {
+    /// <summary>
+    /// ՀԴՄ հաշվետվությունների (X, Z) տպման ադապտեր
+    /// </summary>
     public class EcrReportAdapter : EcrAdapterBase
     {
+        /// <summary>
+        /// Ստեղծում է հաշվետվությունների ադապտերը և դրա RequestsManager-ը
+        /// </summary>
+        /// <param name="ecrSettings">ՀԴՄ կարգավորումներ</param>
+        /// <param name="messageCallback">Հաղորդագրությունների callback</param>
+        /// <param name="exceptionCallback">Սխալների callback</param>
         public EcrReportAdapter(IEcrSettings ecrSettings, Action<string> messageCallback, Action<Exception> exceptionCallback) : base(ecrSettings, messageCallback, exceptionCallback) { }
 
         #region Ecternal methds
