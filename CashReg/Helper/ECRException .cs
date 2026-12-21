@@ -52,13 +52,8 @@ namespace CashReg.Helper
             /// ՀԴՄ պատասխանի սխալ:
             /// </summary>
             EcrResponceException = 42,
-            /// <summary>
-            /// Ընդհանուր սխալներ
-            /// </summary>
 
-            /// <summary>
-            /// Ընդհանուր
-            /// </summary>
+            // Ընդհանուր սխալներ
             #region Ընդհանուր
             /// <summary>
             /// Գործողության բարեհաջող ավարտ
@@ -132,10 +127,6 @@ namespace CashReg.Helper
             LAST_RECEIPT_PRN_NO_PAPER = 145,
             #endregion
 
-            /// <summary>
-            /// Մուտքի գործառույթի սխալներ
-            /// </summary>
-
             #region Մուտքի գործառույթի սխալներ
             /// <summary>
             /// Օպերատորի գաղտնաբառի սխալ
@@ -158,10 +149,6 @@ namespace CashReg.Helper
             /// </summary>
             WRONG_USER = 121,
             #endregion
-            /// <summary>
-            /// Կտրոնի տպման գործառույթի սխալներ
-            /// </summary>
-
             #region Կտրոնի տպման գործառույթի սխալներ
             /// <summary>
             /// Այդպիսի բաժին գոյություն չունի
@@ -354,10 +341,6 @@ namespace CashReg.Helper
             /// </summary>
             Other_Country_Code = 196,
             #endregion
-
-            /// <summary>
-            /// Անհայտ սխալներ
-            /// </summary>
 
             #region Անհայտ սխալներ
             /// <summary>

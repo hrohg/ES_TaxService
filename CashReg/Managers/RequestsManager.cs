@@ -279,8 +279,6 @@ namespace CashReg.Managers
         /// <param name="products"></param>
         /// <param name="paid"></param>
         /// <param name="ticketData"></param>
-        /// <param name="getResponse"></param>
-        /// <param name="partnerTin"></param>
         /// <returns></returns>
         public ResponseReceiptModel PrintReceiptTicket(IList<IEcrProduct> products, IEcrPaid paid, IEcrTickedAdditonalData ticketData)
         {
@@ -507,9 +505,8 @@ namespace CashReg.Managers
         /// Կոդավորումը՝ սեսիայի բանալիով
         /// </summary>
         /// <param name="returnTicketValue"></param>
-        /// <param name="crn"></param>
+        /// <param name="returnItemsList">Վերադարձվող ապրանքներ, null՝ ամբողջական վերադարձ</param>
         /// <param name="paid"></param>
-        /// <param name="ticketData"></param>
         /// <returns></returns>
         public ResponseReceiptModel PrintReturnReceipt(int returnTicketValue, IEcrReturnItem[] returnItemsList, EcrPaid paid)
         {

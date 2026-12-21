@@ -39,13 +39,11 @@ namespace CashReg
 
         #region Constructors
         /// <summary>
-        /// 
+        ///
         /// </summary>
-        /// <param name="ecrSettings"></param>
-
-        /// <summary>
-        /// 
-        /// </summary>
+        /// <param name="ecrSettings">ՀԴՄ կարգավորումներ</param>
+        /// <param name="messageCallback">Հաղորդագրությունների callback</param>
+        /// <param name="exceptionCallback">Սխալների callback</param>
         public EcrPrintTicketAdapter(IEcrSettings ecrSettings, Action<string> messageCallback, Action<Exception> exceptionCallback) : base(ecrSettings, messageCallback, exceptionCallback)
         {
 
@@ -59,7 +57,7 @@ namespace CashReg
         /// </summary>
         /// <param name="productItems"></param>
         /// <param name="paid"></param>
-        /// <param name="partnerTin"></param>
+        /// <param name="tickedAdditonalData">Լրացուցիչ տվյալներ (գնորդի ՀՎՀՀ, emark կոդեր) կամ null</param>
         /// <returns></returns>
         //[ComVisible(true)]
         public ResponseReceiptModel PrintReceiptTicket(List<IEcrProduct> productItems, IEcrPaid paid, IEcrTickedAdditonalData tickedAdditonalData)

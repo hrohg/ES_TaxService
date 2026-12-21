@@ -63,10 +63,6 @@ namespace CashReg.Helper
         }        
     }
 
-    /// <summary>
-    /// Enums
-    /// </summary>
-
     #region Enums
 
     /// <summary>

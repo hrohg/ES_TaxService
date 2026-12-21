@@ -10,14 +10,11 @@ namespace CashReg.Adapters
     {
         #region Constructors
         /// <summary>
-        /// 
+        ///
         /// </summary>
-        /// <param name="ecrSettings"></param>
-
-        /// <summary>
-        /// 
-        /// </summary>
-        /// <param name="ecrSettings"></param>
+        /// <param name="ecrSettings">ՀԴՄ կարգավորումներ</param>
+        /// <param name="messageCallback">Հաղորդագրությունների callback</param>
+        /// <param name="exceptionCallback">Սխալների callback</param>
         public EcrReturnTicketAdapter(IEcrSettings ecrSettings, Action<string> messageCallback, Action<Exception> exceptionCallback) : base(ecrSettings, messageCallback, exceptionCallback)
         {
 
@@ -35,12 +32,6 @@ namespace CashReg.Adapters
         #endregion Internal methods
 
         #region External methods
-
-        /// <summary>
-        /// ՀԴՄ վերադարձվող կտրոնի ստացում
-        /// </summary>
-        /// <param name="returnTicketValue"></param>
-        /// <returns></returns>
 
         #region return ticket
 
