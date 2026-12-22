@@ -2,7 +2,6 @@
 using CashReg.Interfaces;
 using Newtonsoft.Json;
 using System.Collections.Generic;
-using TaxServiceInvoices.Helper;
 
 namespace CashReg.Models
 {
@@ -217,35 +216,6 @@ namespace CashReg.Models
         public ResponseReceiptModel()
         { }
         #endregion
-    }
-
-    /// <summary>
-    /// Տպված կտրոնի տվյալները ցուցադրման համար (կազմակերպություն և ՀԴՄ-ի պատասխան)
-    /// </summary>
-    public class ReceiptTicketViewModel
-    {
-        #region External properties
-        /// <summary>
-        /// Կազմակերպության տվյալները
-        /// </summary>
-        public EcrModel EcrModel { get; set; }
-        /// <summary>
-        /// ՀԴՄ-ի պատասխանը կտրոնի տպման հարցմանը
-        /// </summary>
-        public ResponseReceiptModel ResponseReceipt { get; private set; }
-        /// <summary>
-        /// Շահման նկարագրությունը (Prize-ի կամ NoPrize-ի Description-ը)
-        /// </summary>
-        public string PrizeDescription { get { return ResponseReceipt.Prize == (int)Prize.Prize ? EnumHelper.GetEnumDescription(Prize.Prize) :  EnumHelper.GetEnumDescription(Prize.NoPrize); } }
-        #endregion
-        /// <summary>
-        /// Ստեղծում է մոդելը կտրոնի պատասխանից
-        /// </summary>
-        /// <param name="responseReceipt">ՀԴՄ-ի պատասխանը</param>
-        public ReceiptTicketViewModel(ResponseReceiptModel responseReceipt)
-        {
-            ResponseReceipt = responseReceipt;
-        }
     }
 
 }

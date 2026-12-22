@@ -66,16 +66,6 @@ namespace CashReg.Models
             _responseReserve = response.Skip(9).Take(2).ToArray();
         }
         /// <summary>
-        /// Վերադարձնում է 11 բայթանոց զրոյական գլխագիր։ responseCode-ը չի օգտագործվում (մեթոդն ավարտված չէ)
-        /// </summary>
-        /// <param name="responseCode">Չի օգտագործվում</param>
-        public byte[] GenerateResponse(short responseCode)
-        {
-            var response = new byte[11];
-
-            return response;
-        }
-        /// <summary>
         /// Ստացված գլխագրի բայթերը տասական տեսքով՝ «-»-ով բաժանված (սխալների տեքստի համար)
         /// </summary>
         public string GetResponseString

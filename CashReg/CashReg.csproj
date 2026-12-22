@@ -101,7 +101,6 @@
     <Compile Include="Managers\ReturnReceiptManager.cs" />
     <Compile Include="Models\CashModel.cs" />
     <Compile Include="Models\CheckEmark.cs" />
-    <Compile Include="Models\EcrModel.cs" />
     <Compile Include="Helper\EcrSettings.cs" />
     <Compile Include="Models\LatestCopyModel.cs" />
     <Compile Include="Models\OperatorLoginModel.cs" />
