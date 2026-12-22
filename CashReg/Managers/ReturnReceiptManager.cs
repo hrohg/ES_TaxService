@@ -89,7 +89,13 @@ namespace CashReg.Managers
                 return null;
             }
 
-            return PrintReturnReceipt(returnTicketValue, returnItemsList, paid, crn);
+            var response = PrintReturnReceipt(returnTicketValue, returnItemsList, paid, crn);
+            if (response == null && EcrLogger.IsEnabled)
+            {
+                // Հարցումն արդեն լոգում է (SendReturnReceiptRequest). կտրոնի տվյալներով կարելի է ստուգել գումարներն ու քանակները
+                OnLog("Վերադարձվող կտրոն (4.5.6): " + EcrJsonConverters.SerializeObect(ticket));
+            }
+            return response;
         }
 
         /// <summary>

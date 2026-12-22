@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.IO;
 using System.Linq;
 using CashReg.Adapters;
 using CashReg.Helper;
@@ -222,6 +223,45 @@ namespace CashReg.Tests
             Assert.AreEqual(Codes.EcrRequestException, _result.Code);
             Assert.AreEqual(1, _messages.Count);
             Assert.AreEqual(0, _ecr.Codes.Count(c => c == Return));
+        }
+
+        [TestMethod]
+        public void RejectedReturn_IsLogged_OnlyWhenTheLogIsEnabled()
+        {
+            _ecr.ErrorCode = (int)Codes.SIMPLE_RECEIPT_NOT_ALLOWED;
+            var ticket = new ReturnReceiptResponseModel
+            {
+                rseq = 7,
+                card = "900",
+                totals = new[] { new TotalModel { rpid = "1", gn = "Հաց", qty = "3", p = "400", tt = "900" } }
+            };
+            var path = Path.Combine(Path.GetTempPath(), "ecr_test_" + Guid.NewGuid().ToString("N") + ".log");
+            try
+            {
+                _ecr.Mode = FakeEcrMode.Error;
+                Assert.IsNull(PrintReturn(Items(1), new EcrPaid { PaidAmountCard = 300 }, null, ticket));
+                Assert.IsFalse(File.Exists(path));
+
+                EcrLogger.Enable(path);
+                Assert.IsNull(PrintReturn(Items(1), new EcrPaid { PaidAmountCard = 300 }, null, ticket));
+                var log = File.ReadAllText(path);
+                StringAssert.Contains(log, "410");
+                StringAssert.Contains(log, "\"returnTicketId\":7");
+                StringAssert.Contains(log, "\"cardAmountForReturn\":300.0");
+                StringAssert.Contains(log, "\"returnItemList\":[{\"rpid\":1,\"quantity\":1.0}]");
+                StringAssert.Contains(log, "\"tt\":\"900\"");
+                Assert.IsFalse(log.Contains(FakeEcr.Password), "password");
+
+                // Հաջող վերադարձը լոգում ոչինչ չի ավելացնում
+                _ecr.Mode = FakeEcrMode.Ok;
+                Assert.IsNotNull(PrintReturn(Items(1), new EcrPaid { PaidAmountCard = 300 }, null, ticket));
+                Assert.AreEqual(log, File.ReadAllText(path));
+            }
+            finally
+            {
+                EcrLogger.Disable();
+                File.Delete(path);
+            }
         }
 
         [TestMethod]

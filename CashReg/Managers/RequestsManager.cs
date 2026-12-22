@@ -706,6 +706,12 @@ namespace CashReg.Managers
                 Response = new EcrResponse(response.ResponseCode);
                 if (!response.HasResponse)
                 {
+                    // Միայն եթե ծրագիրը միացրել է լոգը. հարցման մեջ գաղտնաբառ չկա
+                    if (EcrLogger.IsEnabled)
+                    {
+                        OnLog(string.Format("{0}: ՀԴՄ-ն մերժել է, կոդ {1}\nՀարցում: {2}\nՊատասխանի գլխագիր: {3}",
+                            caller, (int)Response.Code, request.GetRequestByJson, response.GetResponseString));
+                    }
                     SendError(Response.Code, "", request.GetRequestByJson, response.GetResponseString);
                     return null;
                 }
