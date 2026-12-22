@@ -18,3 +18,5 @@
 /.vs/ESS TaxServices
 /CashReg/bin/Debug
 /CashReg/obj
+/CashReg.Tests/bin
+/CashReg.Tests/obj

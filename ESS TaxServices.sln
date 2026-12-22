@@ -15,6 +15,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TaxService.Manager", "TaxSe
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Ecr.Manager", "Ecr.Manager\Ecr.Manager.csproj", "{4BD35400-3EC7-4797-ACBF-0936752E4939}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CashReg.Tests", "CashReg.Tests\CashReg.Tests.csproj", "{5D0C1B7E-3A52-4C0B-9F0E-6E2B8C4A7D11}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -45,6 +47,10 @@ Global
 		{4BD35400-3EC7-4797-ACBF-0936752E4939}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{4BD35400-3EC7-4797-ACBF-0936752E4939}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{4BD35400-3EC7-4797-ACBF-0936752E4939}.Release|Any CPU.Build.0 = Release|Any CPU
+		{5D0C1B7E-3A52-4C0B-9F0E-6E2B8C4A7D11}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{5D0C1B7E-3A52-4C0B-9F0E-6E2B8C4A7D11}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{5D0C1B7E-3A52-4C0B-9F0E-6E2B8C4A7D11}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{5D0C1B7E-3A52-4C0B-9F0E-6E2B8C4A7D11}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
