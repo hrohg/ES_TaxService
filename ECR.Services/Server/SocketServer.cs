@@ -101,9 +101,17 @@ namespace ECR.Services.Server
                 }
                 catch (SocketException se)
                 {
+                    // Stop()-ը ընդհատում է սպասումը, և ցիկլն ավարտվում է
+                    if (_stopClient) break;
+                    // Մեկ կլիենտի ձախողված միացումը չպետք է կանգնեցնի ծառայությունը մյուսների համար
                     OnLog("Listening " + DateTime.Now);
                     OnLog(se.Message);
-                    _stopClient = true;
+                    Thread.Sleep(100);
+                }
+                catch (InvalidOperationException)
+                {
+                    // Listener-ը կանգնեցվել է սպասումն սկսելուց առաջ
+                    break;
                 }
             }
             if (IsStarted) Stop();
@@ -138,9 +146,18 @@ namespace ECR.Services.Server
             var client = o as TcpClient;
             if (client == null) return;
             // Կապը բաց է մնում մինչև logout-ը, ուստի կախված կլիենտի thread-ը փակվում է 60 վրկ անգործությունից հետո
-            client.ReceiveTimeout = 60000;
-
-            NetworkStream clientStream = client.GetStream();
+            NetworkStream clientStream;
+            try
+            {
+                client.ReceiveTimeout = 60000;
+                clientStream = client.GetStream();
+            }
+            catch (Exception)
+            {
+                // Կլիենտն արդեն անջատվել է. առանց սրա thread-ի սխալը կփակեր ամբողջ ծառայությունը
+                client.Close();
+                return;
+            }
             byte[] request = new byte[client.ReceiveBufferSize];
             byte[] response;
             var ecrRequest = new EcrRequestModel(request, PasswordKey);
@@ -170,15 +187,24 @@ namespace ECR.Services.Server
                                 isListening = false;
                                 break;
                             }
-                            ecrRequestManager.TrySendRequest(request);
-                            response = ecrRequestManager.TryReceiveResponse();
-                            Send(client, response);
+                            response = ForwardToEcr(ecrRequestManager, client, request);
+                            if (response == null)
+                            {
+                                isListening = false;
+                                break;
+                            }
                             var responseModel = new EcrResponseModel(response, PasswordKey);
                             if (responseModel.HasResponse)
                             {
                                 response = ecrRequestManager.TryReceiveResponse(responseModel.ResponseLength);
+                                if (response == null)
+                                {
+                                    // Գլխագիրն արդեն ուղարկված է, կլիենտը ձախողումն իմանում է կապի փակումից
+                                    isListening = false;
+                                    break;
+                                }
                                 Send(client, response);
-                                if (ecrRequest.Code == EcrExecuiteActions.OperatorLogin && response != null)
+                                if (ecrRequest.Code == EcrExecuiteActions.OperatorLogin)
                                     sessionKey = RequestsManager.TryGetSessionKey(response, PasswordKey);
                             }
                             isListening = ecrRequest.Code == EcrExecuiteActions.OperatorLogin;
@@ -205,11 +231,8 @@ namespace ECR.Services.Server
                                 isListening = false;
                                 break;
                             }
-                            ecrRequestManager.TrySendRequest(request);
-                            response = ecrRequestManager.TryReceiveResponse();
-                            Send(client, response);
-                            // Կապը փակվում է միայն logout-ից հետո, որ կլիենտը կարողանա ավարտել սեսիան
-                            isListening = true;
+                            // Կապը փակվում է միայն logout-ից հետո, որ կլիենտը կարողանա ավարտել սեսիան (կամ եթե ՀԴՄ-ն չի պատասխանել)
+                            isListening = ForwardToEcr(ecrRequestManager, client, request) != null;
                             break;
 
                         case EcrExecuiteActions.CheckEcrConnection:
@@ -266,13 +289,22 @@ namespace ECR.Services.Server
                                     break;
                                 }
                             }
-                            ecrRequestManager.TrySendRequest(request);
-                            response = ecrRequestManager.TryReceiveResponse();
-                            Send(client, response);
+                            response = ForwardToEcr(ecrRequestManager, client, request);
+                            if (response == null)
+                            {
+                                isListening = false;
+                                break;
+                            }
                             responseModel = new EcrResponseModel(response, PasswordKey);
                             if (responseModel.HasResponse)
                             {
                                 response = ecrRequestManager.TryReceiveResponse(responseModel.ResponseLength);
+                                if (response == null)
+                                {
+                                    // Գլխագիրն արդեն ուղարկված է, կլիենտը ձախողումն իմանում է կապի փակումից
+                                    isListening = false;
+                                    break;
+                                }
                                 Send(client, response);
                             }
                             // Կապը բաց է մնում, կլիենտը հաջորդիվ ուղարկում է logout (3)
@@ -303,6 +335,19 @@ namespace ECR.Services.Server
             if (ecrRequestManager != null)
                 ecrRequestManager.Dispose();
             client.Close();
+        }
+
+        /// <summary>
+        /// Հարցումը փոխանցում է ՀԴՄ-ին և պատասխանի 11 բայթանոց գլխագիրը՝ կլիենտին։
+        /// Եթե ՀԴՄ-ն չի պատասխանում, կլիենտին ուղարկում է EcrNetworkConnectionError (13) և վերադարձնում null
+        /// </summary>
+        private byte[] ForwardToEcr(RequestsManager ecrRequestManager, TcpClient client, byte[] request)
+        {
+            var header = ecrRequestManager.TrySendRequest(request) ? ecrRequestManager.TryReceiveResponse() : null;
+            // Եթե ՀԴՄ-ն փակել է կապը, ReceiveAll-ը սխալ չի տալիս, և գլխագիրը մնում է զրոյական
+            if (header != null && header.All(b => b == 0)) header = null;
+            Send(client, header ?? new RequestBase(_passwordKey).GetResponse(EcrResponse.ResponseCodes.EcrNetworkConnectionError));
+            return header;
         }
 
         private void OnError(string message)
