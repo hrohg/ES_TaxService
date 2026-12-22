@@ -90,6 +90,14 @@ namespace CashReg.Managers
 
         #region Internal methods
 
+        /// <summary>
+        /// Կապի սխալի դեպքում՝ NetworkConnectionError, մնացածի դեպքում՝ UnknownError
+        /// </summary>
+        private static EcrResponse.ResponseCodes GetExceptionCode(Exception ex)
+        {
+            return ex is SocketException ? EcrResponse.ResponseCodes.NetworkConnectionError : EcrResponse.ResponseCodes.UnknownError;
+        }
+
         private bool TryGetOperatorLogin()
         {
             if (!IsConnected)
@@ -123,7 +131,7 @@ namespace CashReg.Managers
             }
             catch (Exception ex)
             {
-                Response = new EcrResponse(EcrResponse.ResponseCodes.UnknownError);
+                Response = new EcrResponse(GetExceptionCode(ex));
                 SendError(Response.Code, "Login: " + ex.Message);
                 return false;
             }
@@ -262,7 +270,7 @@ namespace CashReg.Managers
             }
             catch (Exception ex)
             {
-                Response = new EcrResponse(EcrResponse.ResponseCodes.UnknownError);
+                Response = new EcrResponse(GetExceptionCode(ex));
                 SendError(Response.Code, "GetOperatorsAndDeps: " + ex.Message);
                 return null;
             }
@@ -785,7 +793,7 @@ namespace CashReg.Managers
             }
             catch (Exception ex)
             {
-                Response = new EcrResponse(EcrResponse.ResponseCodes.UnknownError);
+                Response = new EcrResponse(GetExceptionCode(ex));
                 SendError(Response.Code, "Get ECR date time: " + ex.Message);
                 return null;
             }
@@ -851,8 +859,8 @@ namespace CashReg.Managers
                 Response = new EcrResponse(response.ResponseCode);
                 if (response.HasResponse)
                 {
-                    receave = new byte[response.ResponseLength];
-                    ReceiveAll(receave);
+                    // Մարմինը չի օգտագործվում. ՀԴՄ-ն գործողությունն արդեն հաստատել է գլխագրով, ուստի դրա կորուստը ձախողում չէ
+                    TryReceiveResponse(response.ResponseLength);
                 }
                 return Response.Code == EcrResponse.ResponseCodes.Ok;
             }
@@ -894,8 +902,8 @@ namespace CashReg.Managers
                 Response = new EcrResponse(response.ResponseCode);
                 if (response.HasResponse)
                 {
-                    receave = new byte[response.ResponseLength];
-                    ReceiveAll(receave);
+                    // Մարմինը չի օգտագործվում. ՀԴՄ-ն գործողությունն արդեն հաստատել է գլխագրով, ուստի դրա կորուստը ձախողում չէ
+                    TryReceiveResponse(response.ResponseLength);
                 }
                 return Response.Code == EcrResponse.ResponseCodes.Ok;
             }
@@ -1063,7 +1071,7 @@ namespace CashReg.Managers
             }
             catch (Exception ex)
             {
-                Response = new EcrResponse(EcrResponse.ResponseCodes.UnknownError);
+                Response = new EcrResponse(GetExceptionCode(ex));
                 SendError(Response.Code, "GetPaymentSystemsList: " + ex.Message);
                 return null;
             }
@@ -1099,14 +1107,14 @@ namespace CashReg.Managers
                 Response = new EcrResponse(response.ResponseCode);
                 if (response.HasResponse)
                 {
-                    receave = new byte[response.ResponseLength];
-                    ReceiveAll(receave);
+                    // Մարմինը չի օգտագործվում. ՀԴՄ-ն գործողությունն արդեն հաստատել է գլխագրով, ուստի դրա կորուստը ձախողում չէ
+                    TryReceiveResponse(response.ResponseLength);
                 }
                 return Response.Code == EcrResponse.ResponseCodes.Ok;
             }
             catch (Exception ex)
             {
-                Response = new EcrResponse(EcrResponse.ResponseCodes.UnknownError);
+                Response = new EcrResponse(GetExceptionCode(ex));
                 SendError(Response.Code, "CheckEmark: " + ex.Message);
                 return false;
             }

@@ -344,8 +344,6 @@ namespace ECR.Services.Server
         private byte[] ForwardToEcr(RequestsManager ecrRequestManager, TcpClient client, byte[] request)
         {
             var header = ecrRequestManager.TrySendRequest(request) ? ecrRequestManager.TryReceiveResponse() : null;
-            // Եթե ՀԴՄ-ն փակել է կապը, ReceiveAll-ը սխալ չի տալիս, և գլխագիրը մնում է զրոյական
-            if (header != null && header.All(b => b == 0)) header = null;
             Send(client, header ?? new RequestBase(_passwordKey).GetResponse(EcrResponse.ResponseCodes.EcrNetworkConnectionError));
             return header;
         }

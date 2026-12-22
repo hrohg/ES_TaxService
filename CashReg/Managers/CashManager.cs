@@ -53,8 +53,8 @@ namespace CashReg.Managers
                 Response = new Helper.EcrResponse(response.ResponseCode);
                 if (response.HasResponse)
                 {
-                    receave = new byte[response.ResponseLength];
-                    ReceiveAll(receave);
+                    // Մարմինը չի օգտագործվում. ՀԴՄ-ն գործողությունն արդեն հաստատել է գլխագրով, ուստի դրա կորուստը ձախողում չէ
+                    TryReceiveResponse(response.ResponseLength);
                 }
                 return Response.Code == Helper.EcrResponse.ResponseCodes.Ok;
             }

@@ -349,16 +349,17 @@ namespace CashReg.Managers
 
         /// <summary>
         /// Socket-ից կարդում է ճիշտ buffer.Length բայթ։ TCP-ն պատասխանը կարող է ուղարկել մի քանի մասով։
-        /// Եթե կապը փակվում է, կարդալը դադարում է, իսկ բուֆերի մնացած մասը մնում է զրոներով (նախկին վարքագիծը)։
+        /// Եթե մյուս կողմը փակում է կապը մինչև բոլոր բայթերի ստացումը, նետում է SocketException (ConnectionReset),
+        /// ինչպես կապի ընդհատման դեպքում։
         /// </summary>
-        /// <param name="buffer"></param>
+        /// <param name="buffer">Լրացվող բուֆերը</param>
         public void ReceiveAll(byte[] buffer)
         {
             var received = 0;
             while (received < buffer.Length)
             {
                 var read = Socket.Receive(buffer, received, buffer.Length - received, SocketFlags.None);
-                if (read == 0) break;
+                if (read == 0) throw new SocketException((int)SocketError.ConnectionReset);
                 received += read;
             }
         }
