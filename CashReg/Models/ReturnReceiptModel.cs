@@ -241,13 +241,17 @@ namespace CashReg.Models
         /// <summary>
         /// Գործարքի նույնականացուցիչ:
         /// 12 նիշ
+        /// null-ի դեպքում դաշտը չի ուղարկվում (ինչպես մինչև 2026 թ.)
         /// </summary>
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
         public string rrn { get; set; }
 
         /// <summary>
         /// Վճարային տերմինալի նույնականացման համար
         /// 8 նիշ
+        /// null-ի դեպքում դաշտը չի ուղարկվում (ինչպես մինչև 2026 թ.)
         /// </summary>
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
         public string terminalId { get; set; }
         
         /// <summary>

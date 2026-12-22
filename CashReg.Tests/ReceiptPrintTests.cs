@@ -217,6 +217,23 @@ namespace CashReg.Tests
         }
 
         [TestMethod]
+        public void PartialReturn_DoesNotSendEmptyRrnAndTerminalId()
+        {
+            Assert.IsNotNull(PrintReturn(Items(1), new EcrPaid { PaidAmountCard = 300 }));
+            var request = _ecr.Requests(Return).Single();
+            // Հարցման դաշտերը նույնն են, ինչ 2024-2025 թթ. տարբերակներում
+            CollectionAssert.AreEquivalent(new[]
+            {
+                "seq", "crn", "returnTicketId", "cashAmountForReturn", "cardAmountForReturn",
+                "prePaymentAmountForReturn", "eMarks", "returnItemList"
+            }, request.Keys.ToArray());
+
+            var json = EcrJsonConverters.SerializeObect(new PrintReturnReceiptRequestModel(1, "1", 1) { rrn = "123456789012", terminalId = "12345678" });
+            StringAssert.Contains(json, "\"rrn\":\"123456789012\"");
+            StringAssert.Contains(json, "\"terminalId\":\"12345678\"");
+        }
+
+        [TestMethod]
         public void WrongPartialReturn_IsNotSentToTheEcr()
         {
             Assert.IsNull(PrintReturn(Items(5), new EcrPaid { PaidAmount = 1500 }));
