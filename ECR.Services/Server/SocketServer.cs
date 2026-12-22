@@ -20,7 +20,6 @@ namespace ECR.Services.Server
         private bool _stopClient;
         private Thread _clientListenerThread = null;
         private TcpListener _tcpListener;
-        private Thread _listenThread;
         private string _ip;
         private static int _port;
         private IPAddress _address;

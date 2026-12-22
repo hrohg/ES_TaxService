@@ -15,7 +15,6 @@ namespace CashReg.Helper
         /// 
         /// </summary>
         /// <param name="value"></param>
-        /// <typeparam name="T"></typeparam>
         /// <returns></returns>
         public static string SerializeObect(object value)
         {
@@ -23,7 +22,7 @@ namespace CashReg.Helper
             {
                 return value == null ? string.Empty : JsonConvert.SerializeObject(value);
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -54,7 +53,7 @@ namespace CashReg.Helper
                     //new JavaScriptSerializer().Deserialize<T>(Encoding.UTF8.GetString(Response));
                     JsonConvert.DeserializeObject<T>(value);
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }

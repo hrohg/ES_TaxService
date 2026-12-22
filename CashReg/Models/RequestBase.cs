@@ -22,9 +22,6 @@ namespace CashReg.Models
         private byte[] _responseCode = new byte[2];
         private byte[] _responseLength = new byte[2];
         private byte[] _responseReserve = new byte[2];
-
-        private Int16 _code;
-        private byte[] _req;
         #endregion
 
         #region External properties

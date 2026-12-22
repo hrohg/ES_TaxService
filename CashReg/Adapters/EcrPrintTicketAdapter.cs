@@ -18,37 +18,6 @@ namespace CashReg
 
         #endregion
 
-        #region External properties
-        /// <summary>
-        /// Գրադարանի տարբերակը
-        /// </summary>
-        public string Version
-        {
-            get { return _version; }
-        }
-        /// <summary>
-        /// Գրադարանի մասին տեքստը
-        /// </summary>
-        public string About
-        {
-            get { return _aboutVersion; }
-        }
-        /// <summary>
-        /// Հեղինակը
-        /// </summary>
-        public string Author
-        {
-            get { return _author; }
-        }
-        /// <summary>
-        /// Հեղինակի կոնտակտները
-        /// </summary>
-        public string Contacts
-        {
-            get { return _authorContacts; }
-        }
-        #endregion
-
         #region Constructors
         /// <summary>
         ///

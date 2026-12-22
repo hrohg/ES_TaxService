@@ -162,7 +162,7 @@ namespace CashReg.Adapters
 
                 //if (Manager != null) Manager.Dispose();
             }
-            catch (Exception e)
+            catch (Exception)
             {
                 var handler = OnErrorEvent;
                 if (handler != null) handler(ex);
