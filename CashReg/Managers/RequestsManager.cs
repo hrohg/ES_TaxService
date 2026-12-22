@@ -123,8 +123,8 @@ namespace CashReg.Managers
             }
             catch (Exception ex)
             {
-                SendException("Login: " + ex.Message);
                 Response = new EcrResponse(EcrResponse.ResponseCodes.UnknownError);
+                SendError(Response.Code, "Login: " + ex.Message);
                 return false;
             }
         }
@@ -262,8 +262,8 @@ namespace CashReg.Managers
             }
             catch (Exception ex)
             {
-                SendException("GetOperatorsAndDeps: " + ex.Message);
                 Response = new EcrResponse(EcrResponse.ResponseCodes.UnknownError);
+                SendError(Response.Code, "GetOperatorsAndDeps: " + ex.Message);
                 return null;
             }
 
@@ -475,9 +475,9 @@ namespace CashReg.Managers
             }
             catch (Exception ex)
             {
-                SendError(Response.Code, string.Format("PrintReceipt:{2} Exception on printing ticket:{1}. \n error message:{0} \n", ex, Response.Description, errorPos));
-                SendException(requestObject.GetRequest());
                 Response = new EcrResponse(EcrResponse.ResponseCodes.EcrRequestException);
+                SendError(Response.Code, string.Format("PrintReceipt (քայլ {0}): {1}", errorPos, ex.Message));
+                SendException(requestObject.GetRequest());
                 return null;
             }
         }
@@ -505,7 +505,9 @@ namespace CashReg.Managers
             }
             catch (Exception ex)
             {
-                SendException("PrintReceiptLatestCopy: " + ex.Message);
+                // Առանց սրա Response-ը կմնար login-ի Ok-ը, և ձախողումը կերևար որպես հաջողություն
+                Response = new EcrResponse(EcrResponse.ResponseCodes.EcrRequestException);
+                SendError(Response.Code, "PrintReceiptLatestCopy: " + ex.Message);
                 return false;
             }
         }
@@ -554,7 +556,7 @@ namespace CashReg.Managers
             catch (Exception ex)
             {
                 Response = new EcrResponse(EcrResponse.ResponseCodes.EcrResponceException);
-                SendException(string.Format("Receiving ticket {0}", ex.ToString()));
+                SendError(Response.Code, "GetReturnReceipt: " + ex.Message);
 
                 return null;
             }
@@ -783,8 +785,8 @@ namespace CashReg.Managers
             }
             catch (Exception ex)
             {
-                SendException("Get ECR date time: " + ex.Message);
                 Response = new EcrResponse(EcrResponse.ResponseCodes.UnknownError);
+                SendError(Response.Code, "Get ECR date time: " + ex.Message);
                 return null;
             }
         }
@@ -812,7 +814,8 @@ namespace CashReg.Managers
             }
             catch (Exception ex)
             {
-                SendException("Print blank ticket: " + ex.Message);
+                Response = new EcrResponse(EcrResponse.ResponseCodes.EcrRequestException);
+                SendError(Response.Code, "Print blank ticket: " + ex.Message);
                 return false;
             }
         }
@@ -1016,7 +1019,8 @@ namespace CashReg.Managers
             }
             catch (Exception ex)
             {
-                SendException("Sync ECR: " + ex.Message);
+                Response = new EcrResponse(EcrResponse.ResponseCodes.EcrRequestException);
+                SendError(Response.Code, "Sync ECR: " + ex.Message);
                 return false;
             }
         }
@@ -1059,8 +1063,8 @@ namespace CashReg.Managers
             }
             catch (Exception ex)
             {
-                SendException("GetPaymentSystemsList: " + ex.Message);
                 Response = new EcrResponse(EcrResponse.ResponseCodes.UnknownError);
+                SendError(Response.Code, "GetPaymentSystemsList: " + ex.Message);
                 return null;
             }
         }
@@ -1102,8 +1106,8 @@ namespace CashReg.Managers
             }
             catch (Exception ex)
             {
-                SendException("CheckEmark: " + ex.Message);
                 Response = new EcrResponse(EcrResponse.ResponseCodes.UnknownError);
+                SendError(Response.Code, "CheckEmark: " + ex.Message);
                 return false;
             }
         }
