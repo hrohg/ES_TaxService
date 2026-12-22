@@ -430,6 +430,13 @@ namespace TaxServiceInvoices.Helper
     {
         public XmlDocument SerializeObject<T>(T serializableObject)
         {
+            return SerializeObject(serializableObject, (Action<string>)null);
+        }
+        /// <summary>
+        /// Սխալի դեպքում վերադարձնում է null, պատճառն ուղարկվում է errorCallback-ով
+        /// </summary>
+        public XmlDocument SerializeObject<T>(T serializableObject, Action<string> errorCallback)
+        {
             if (serializableObject == null) { return null; }
             //Create our own namespaces for the output
             XmlSerializerNamespaces ns = new XmlSerializerNamespaces();
@@ -451,7 +458,7 @@ namespace TaxServiceInvoices.Helper
             }
             catch (Exception ex)
             {
-                //Log exception here
+                if (errorCallback != null) errorCallback("XML-ի կազմումը ձախողվել է: " + (ex.InnerException ?? ex).Message);
                 return null;
             }
         }

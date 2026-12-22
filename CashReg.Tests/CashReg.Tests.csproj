@@ -40,6 +40,7 @@
   <ItemGroup>
     <Compile Include="ConvertAndReturnTests.cs" />
     <Compile Include="DirectConnectionTests.cs" />
+    <Compile Include="ExcelManagerTests.cs" />
     <Compile Include="FakeEcr.cs" />
     <Compile Include="ReceiptPrintTests.cs" />
     <Compile Include="ServiceTests.cs" />
@@ -52,6 +53,10 @@
     <ProjectReference Include="..\ECR.Services\ECR.Services.csproj">
       <Project>{04F9C87A-3888-414C-AE97-E5160F32F1BF}</Project>
       <Name>ECR.Services</Name>
+    </ProjectReference>
+    <ProjectReference Include="..\ExcelManager\TaxServiceInvoices.csproj">
+      <Project>{4FE34B8D-6959-4FD1-95EE-1E7DDC6DF110}</Project>
+      <Name>TaxServiceInvoices</Name>
     </ProjectReference>
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />

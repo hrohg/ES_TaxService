@@ -11,10 +11,10 @@ namespace TaxServiceInvoices.Managers
 {
     public class ExcelImportManager
     {
-        private const string ExcelFileExtensions = "Excel files(*.xls *.xlsx *․xlsm)|*.xls;*.xlsm;*․xlsx|Excel with macros|*.xlsm|Excel 97-2003 file|*.xls";
+        private const string ExcelFileExtensions = "Excel files(*.xls *.xlsx *.xlsm)|*.xls;*.xlsm;*.xlsx|Excel with macros|*.xlsm|Excel 97-2003 file|*.xls";
         public static Tuple<InvoiceModel, List<InvoiceItemsModel>> ImportSaleInvoice(string filePath = null,  bool addVAT = true)
         {
-            var file = !string.IsNullOrEmpty(filePath)? filePath: FileManager.OpenExcelFile("Excel files(*.xls *.xlsx *․xlsm)|*.xls;*.xlsm;*․xlsx|Excel with macros|*.xlsm|Excel 97-2003 file|*.xls", "Excel ֆայլի բեռնում");
+            var file = !string.IsNullOrEmpty(filePath)? filePath: FileManager.OpenExcelFile(ExcelFileExtensions, "Excel ֆայլի բեռնում");
             if (file == null) return null;
             using (var xlApp = new ExcelDataContent(file))
             {
@@ -39,8 +39,8 @@ namespace TaxServiceInvoices.Managers
                         invoiceItem.HcdCs = null;
                         invoiceItem.Description = xlWSh.Cells[nextRowIndex, 3].Text;
                         invoiceItem.Mu = xlWSh.Cells[nextRowIndex, 4].Text;
-                        invoiceItem.Quantity = HgConvert.ToDecimal(xlWSh.Cells[nextRowIndex, 5].Text);
-                        invoiceItem.Price = HgConvert.ToDecimal(xlWSh.Cells[nextRowIndex, 6].Text);
+                        invoiceItem.Quantity = ReadDecimal(xlWSh, nextRowIndex, 5);
+                        invoiceItem.Price = ReadDecimal(xlWSh, nextRowIndex, 6);
                         invoiceItem.Price += addVAT ? invoiceItem.Price * 20 / 100 : 0;
                         invoiceItem.HcdCs = xlWSh.Cells[nextRowIndex, 8].Text;
                         invoiceItem.Note = xlWSh.Cells[nextRowIndex, 8].Text;
@@ -100,8 +100,8 @@ namespace TaxServiceInvoices.Managers
                         invoiceItem.Code = xlWSh.Cells[nextRowIndex, 2].Text;
                         invoiceItem.Description = xlWSh.Cells[nextRowIndex, 3].Text;
                         invoiceItem.Mu = xlWSh.Cells[nextRowIndex, 4].Text;
-                        invoiceItem.Quantity = HgConvert.ToDecimal(xlWSh.Cells[nextRowIndex, 5].Text);
-                        invoiceItem.Price = HgConvert.ToDecimal(xlWSh.Cells[nextRowIndex, 6].Text);
+                        invoiceItem.Quantity = ReadDecimal(xlWSh, nextRowIndex, 5);
+                        invoiceItem.Price = ReadDecimal(xlWSh, nextRowIndex, 6);
                         invoiceItem.Price += addVAT ? invoiceItem.Price * 20 / 100 : 0;
                         invoiceItem.Note = xlWSh.Cells[nextRowIndex, 8].Text;
                         invoiceItems.Add(invoiceItem);
@@ -125,14 +125,30 @@ namespace TaxServiceInvoices.Managers
         }
         public static AccountingDocument GetTaxServiceInvoice(string path, bool addVAT = true)
         {
+            return GetTaxServiceInvoice(path, addVAT, null);
+        }
+        /// <summary>
+        /// Կարդում է հարկային փաստաթուղթը Excel ֆայլից
+        /// </summary>
+        /// <param name="path">Excel ֆայլը</param>
+        /// <param name="addVAT">Գներին ավելացնել 20% ԱԱՀ</param>
+        /// <param name="errorCallback">Ստանում է ձախողման պատճառը, կարող է լինել null</param>
+        /// <returns>Փաստաթուղթը կամ null՝ սխալի դեպքում</returns>
+        public static AccountingDocument GetTaxServiceInvoice(string path, bool addVAT, Action<string> errorCallback)
+        {
             if (string.IsNullOrEmpty(path) || !File.Exists(path))
             {
+                Report(errorCallback, "Excel ֆայլը չի գտնվել: " + path);
                 return null;
             }
             using (var xlApp = new ExcelDataContent(path))
             {
                 var xlWSh = xlApp.GetWorksheet();
-                if (xlWSh == null) return null;
+                if (xlWSh == null)
+                {
+                    Report(errorCallback, "Excel ֆայլը չի բացվել: " + xlApp.Error);
+                    return null;
+                }
                 var invoice = new AccountingDocument((int)Constants.AccountingDocumentType.TexapoxmanAccountingDocument);
                 var invoiceItems = new List<GoodInfos>();
                 try
@@ -148,7 +164,7 @@ namespace TaxServiceInvoices.Managers
                     invoice.SupplierInfo.SupplyLocation = xlWSh.Cells[5, 3].Text;
                     invoice.SupplierInfo.ConveyLocation = xlWSh.Cells[10, 3].Text;
                     invoice.SupplierInfo.ConveyMethod = xlWSh.Cells[11, 3].Text;
-                    invoice.GeneralInfo.DeliveryDate = string.IsNullOrEmpty(xlWSh.Cells[11, 5].Text) ? DateTime.Today : HgConvert.ToDateTime(xlWSh.Cells[11, 5].Text);
+                    invoice.GeneralInfo.DeliveryDate = ReadDeliveryDate(xlWSh.Cells[11, 5].Text);
 
                     var nextRowIndex = 16;
 
@@ -159,8 +175,8 @@ namespace TaxServiceInvoices.Managers
                         invoiceItem.Code = xlWSh.Cells[nextRowIndex, 2].Text;
                         invoiceItem.Description = xlWSh.Cells[nextRowIndex, 3].Text;
                         invoiceItem.Unit = xlWSh.Cells[nextRowIndex, 4].Text;
-                        invoiceItem.Amount = HgConvert.ToDecimal(xlWSh.Cells[nextRowIndex, 5].Text);
-                        invoiceItem.Price = HgConvert.ToDecimal(xlWSh.Cells[nextRowIndex, 6].Text);
+                        invoiceItem.Amount = ReadDecimal(xlWSh, nextRowIndex, 5);
+                        invoiceItem.Price = ReadDecimal(xlWSh, nextRowIndex, 6);
                         invoiceItem.Price += addVAT ? invoiceItem.Price * 20 / 100 : 0;
                         invoiceItem.PricePerUnit = invoiceItem.Price;
                         invoiceItem.Note = xlWSh.Cells[nextRowIndex, 8].Text;
@@ -173,8 +189,9 @@ namespace TaxServiceInvoices.Managers
                     invoice.GoodsInfo = invoiceItems;
                     return invoice;
                 }
-                catch (Exception)
+                catch (Exception ex)
                 {
+                    Report(errorCallback, "Excel ֆայլի տվյալները չեն կարդացվել: " + ex.Message);
                     return null;
                 }
                 finally
@@ -250,151 +267,102 @@ namespace TaxServiceInvoices.Managers
 
         public static bool ConvertExcelDataToAsciiCode(string path)
         {
-            if (string.IsNullOrEmpty(path) || !File.Exists(path))
-            {
-                return false;
-            }
-            using (var xlApp = new ExcelDataContent(path))
-            {
-                var xlWb = xlApp.GetWorkbook();
-                var xlWSh = xlWb.ActiveSheet;
-                if (xlWSh == null) return false;
-                Worksheet xlWShExported = xlWb.Worksheets.Add(After: xlWSh);
-                try
-                {
-                    xlWSh.Activate();
-                    var range = xlWSh.UsedRange;
-                    var converter = new ConvertManager();
-                    for (int r = 1; r <= range.Rows.Count; r++)
-                    {
-                        for (int c = 1; c <= range.Columns.Count; c++)
-                        {
-                            if (xlWSh.Cells[r, c] == null) continue;
-                            var value = ((Range)xlWSh.Cells[r, c]).Value2;
-
-                            if (value == null) continue;
-                            
-                            var convertedValue = value is string? converter.ConvertUnicodeStringToAsciiCode(value.ToString()):value;
-                            ((Range)xlWShExported.Cells[r, c]).Value = convertedValue;
-                            //if (value is string)
-                            //{
-                            //    //var ss = ConvertManager.ConvertUnicodeStringToAsciiString(value);
-                            //   // var convertedValue = converter.UnicodeToAscii(value);
-                            //    //var text = converter.AsciiToUnicode(convertedValue);
-                            //    var convertedValue = converter.ConvertUnicodeStringToAsciiCode(value);
-                            //    ((Range)xlWShExported.Cells[r, c]).Value = convertedValue;
-                            //}
-                            //else
-                            //{
-                            //    ((Range)xlWShExported.Cells[r, c]).Value2 = value;
-                            //}
-
-                        }
-
-                    }
-
-                }
-                catch (Exception ex)
-                {
-
-                }
-                finally
-                {
-                    xlApp.GetWorkbook().Close(true);
-                    xlApp.Dispose();
-                }
-            }
-            return true;
+            return ConvertExcelDataToAsciiCode(path, null);
+        }
+        public static bool ConvertExcelDataToAsciiCode(string path, Action<string> errorCallback)
+        {
+            return ConvertCells(path, new ConvertManager().ConvertUnicodeStringToAsciiCode, errorCallback);
         }
         public static bool ConvertExcelDataToUnicodeFromAscii(string path, bool isCode=false)
         {
-            if (string.IsNullOrEmpty(path) || !File.Exists(path))
-            {
-                return false;
-            }
-            using (var xlApp = new ExcelDataContent(path))
-            {
-                var xlWb = xlApp.GetWorkbook();
-                var xlWSh = xlWb.ActiveSheet;
-                if (xlWSh == null) return false;
-                Worksheet xlWShExported = xlWb.Worksheets.Add(After: xlWSh);
-                try
-                {
-                    xlWSh.Activate();
-                    var range = xlWSh.UsedRange;
-                    var converter = new ConvertManager();
-                    for (int r = 1; r <= range.Rows.Count; r++)
-                    {
-                        for (int c = 1; c <= range.Columns.Count; c++)
-                        {
-                            if (xlWSh.Cells[r, c] == null) continue;
-                            var value = ((Range)xlWSh.Cells[r, c]).Value2;
-
-                            if (value == null) continue;
-
-                            var convertedValue = value is string ? (isCode ? converter.ConvertAsciiCodeToString(value.ToString()) : converter.ConvertAsciiToUnicode(value.ToString())) : value;
-                            ((Range)xlWShExported.Cells[r, c]).Value = convertedValue;
-                        }
-
-                    }
-
-                }
-                catch (Exception ex)
-                {
-
-                }
-                finally
-                {
-                    xlApp.GetWorkbook().Close(true);
-                    xlApp.Dispose();
-                }
-            }
-            return true;
+            return ConvertExcelDataToUnicodeFromAscii(path, isCode, null);
+        }
+        public static bool ConvertExcelDataToUnicodeFromAscii(string path, bool isCode, Action<string> errorCallback)
+        {
+            var converter = new ConvertManager();
+            return ConvertCells(path, isCode ? (Func<string, string>)converter.ConvertAsciiCodeToString : converter.ConvertAsciiToUnicode, errorCallback);
         }
         public static bool ConvertExcelDataToUnicodeFromAsciiCode(string path)
         {
+            return ConvertExcelDataToUnicodeFromAscii(path, true, null);
+        }
+
+        /// <summary>
+        /// Ակտիվ էջի տեքստերը փոխարկում է նոր էջում և պահպանում ֆայլը։
+        /// Սխալի դեպքում ֆայլը չի պահպանվում, իսկ պատճառն ուղարկվում է errorCallback-ով
+        /// </summary>
+        private static bool ConvertCells(string path, Func<string, string> convert, Action<string> errorCallback)
+        {
             if (string.IsNullOrEmpty(path) || !File.Exists(path))
             {
+                Report(errorCallback, "Excel ֆայլը չի գտնվել: " + path);
                 return false;
             }
             using (var xlApp = new ExcelDataContent(path))
             {
                 var xlWb = xlApp.GetWorkbook();
-                var xlWSh = xlWb.ActiveSheet;
-                if (xlWSh == null) return false;
-                Worksheet xlWShExported = xlWb.Worksheets.Add(After: xlWSh);
+                if (xlWb == null)
+                {
+                    Report(errorCallback, "Excel ֆայլը չի բացվել: " + xlApp.Error);
+                    return false;
+                }
                 try
                 {
+                    if (xlWb.ReadOnly) throw new IOException("ֆայլը բացված է միայն կարդալու համար");
+                    var xlWSh = xlWb.ActiveSheet;
+                    if (xlWSh == null) throw new InvalidOperationException("ակտիվ էջ չկա");
+                    Worksheet xlWShExported = xlWb.Worksheets.Add(After: xlWSh);
                     xlWSh.Activate();
                     var range = xlWSh.UsedRange;
-                    var converter = new ConvertManager();
                     for (int r = 1; r <= range.Rows.Count; r++)
                     {
                         for (int c = 1; c <= range.Columns.Count; c++)
                         {
-                            if (xlWSh.Cells[r, c] == null) continue;
-                            var value = ((Range)xlWSh.Cells[r, c]).Value2;
-
+                            object value = ((Range)xlWSh.Cells[r, c]).Value2;
                             if (value == null) continue;
-
-                            var convertedValue = value is string ? converter.ConvertAsciiCodeToString(value.ToString()) : value;
-                            ((Range)xlWShExported.Cells[r, c]).Value = convertedValue;
+                            var text = value as string;
+                            ((Range)xlWShExported.Cells[r, c]).Value = text != null ? convert(text) : value;
                         }
-
                     }
-
+                    xlWb.Close(true);
+                    return true;
                 }
                 catch (Exception ex)
                 {
-
-                }
-                finally
-                {
-                    xlApp.GetWorkbook().Close(true);
-                    xlApp.Dispose();
+                    // Dispose-ը ֆայլը փակում է առանց պահպանելու
+                    Report(errorCallback, "Excel ֆայլի փոխարկումը ձախողվել է: " + ex.Message);
+                    return false;
                 }
             }
-            return true;
+        }
+
+        private static decimal ReadDecimal(Worksheet sheet, int row, int column)
+        {
+            string text = ((Range)sheet.Cells[row, column]).Text;
+            try
+            {
+                return HgConvert.ToDecimal(text);
+            }
+            catch (FormatException ex)
+            {
+                throw new FormatException(string.Format("տող {0}, սյունակ {1}: {2}", row, column, ex.Message));
+            }
+        }
+
+        /// <summary>
+        /// Մատակարարման ամսաթիվը. դատարկը՝ այսօր, չկարդացվողը՝ սխալ (այլապես փաստաթղթում կհայտնվեր 0001-01-01)
+        /// </summary>
+        public static DateTime ReadDeliveryDate(string text)
+        {
+            if (string.IsNullOrWhiteSpace(text)) return DateTime.Today;
+            var date = HgConvert.ToDateTime(text);
+            if (date == DateTime.MinValue) throw new FormatException(string.Format("մատակարարման ամսաթիվը (E11) սխալ է՝ «{0}»", text));
+            return date;
+        }
+
+        private static void Report(Action<string> errorCallback, string message)
+        {
+            if (errorCallback != null) errorCallback(message);
         }
 
     }

@@ -1,4 +1,6 @@
 ﻿using System;
+using System.Globalization;
+using System.Linq;
 
 namespace TaxServiceInvoices.Helper
 {
@@ -54,6 +56,13 @@ namespace TaxServiceInvoices.Helper
                 {
                     return DateTime.MinValue;
                 }
+                DateTime date;
+                // Նախ՝ Windows-ի լեզվով, հետո՝ օր/ամիս/տարի, որը en-US-ը չի կարդում (22/12/2026)
+                if (o is string && !DateTime.TryParse((string)o, CultureInfo.CurrentCulture, DateTimeStyles.None, out date)
+                    && DateTime.TryParseExact(((string)o).Trim(), DateFormats, CultureInfo.InvariantCulture, DateTimeStyles.None, out date))
+                {
+                    return date;
+                }
                 return Convert.ToDateTime(o);
             }
             catch (Exception)
@@ -62,16 +71,52 @@ namespace TaxServiceInvoices.Helper
             }
         }
 
+        private static readonly string[] DateFormats = { "d/M/yyyy", "d.M.yyyy", "d-M-yyyy", "yyyy-M-d" };
+
         /// <summary>
         /// Converts the value to an equivalent System.Decimal number.
+        /// Տեքստի տասնորդական բաժանիչը կարող է լինել կետ կամ ստորակետ՝ անկախ Windows-ի լեզվից։ Դատարկը՝ 0, ոչ թիվը՝ FormatException
         /// </summary>
         public static decimal ToDecimal(object o)
         {
-            if (o == null || (string) o == string.Empty || o == DBNull.Value)
+            if (o == null || o == DBNull.Value)
             {
                 return 0;
             }
-            return Convert.ToDecimal(o);
+            var text = o as string;
+            return text != null ? ParseDecimal(text) : Convert.ToDecimal(o);
+        }
+
+        private static decimal ParseDecimal(string source)
+        {
+            var text = new string(source.Where(c => !char.IsWhiteSpace(c)).ToArray());
+            if (text.Length == 0) return 0;
+
+            var decimalPosition = text.LastIndexOfAny(new[] { '.', ',' });
+            if (decimalPosition >= 0)
+            {
+                var separator = text[decimalPosition];
+                var integer = text.Substring(0, decimalPosition);
+                var fraction = text.Substring(decimalPosition + 1);
+                // «1,234,567» կամ «1,234», երբ ստորակետը հազարների բաժանիչն է
+                var isGroup = integer.IndexOf(separator) >= 0 ||
+                              fraction.Length == 3 && integer.TrimStart('-', '+').TrimStart('0').Length > 0 && integer.All(c => c != '.' && c != ',') &&
+                              integer.TrimStart('-', '+').Length <= 3 &&
+                              CultureInfo.CurrentCulture.NumberFormat.NumberGroupSeparator == separator.ToString();
+                var groups = (isGroup ? text : integer).Split(isGroup ? separator : separator == '.' ? ',' : '.');
+                if (groups.Skip(1).Any(g => g.Length != 3)) throw NotNumber(source);
+                text = string.Concat(groups) + (isGroup ? string.Empty : "." + fraction);
+            }
+
+            decimal value;
+            if (!decimal.TryParse(text, NumberStyles.AllowLeadingSign | NumberStyles.AllowTrailingSign | NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out value))
+                throw NotNumber(source);
+            return value;
+        }
+
+        private static FormatException NotNumber(string text)
+        {
+            return new FormatException(string.Format("«{0}» արժեքը թիվ չէ", text));
         }
 
         /// <summary>

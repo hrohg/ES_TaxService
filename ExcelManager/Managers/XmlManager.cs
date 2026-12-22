@@ -52,21 +52,31 @@ namespace TaxServiceInvoices.Managers
             }
             public static XDocument GetTaxServiceInvoice(AccountingDocument invoice)
             {
+                return GetTaxServiceInvoice(invoice, null);
+            }
+            /// <summary>
+            /// Կազմում է հարկային փաստաթղթի XML-ը։ Սխալի դեպքում վերադարձնում է null, պատճառն ուղարկվում է errorCallback-ով
+            /// </summary>
+            public static XDocument GetTaxServiceInvoice(AccountingDocument invoice, Action<string> errorCallback)
+            {
                 if (invoice == null) { return null; }
                 var xDocument = new XDocument();
                 try
                 {
                     xDocument.Add(new XElement("ExportedAccDocData",new XAttribute("xmlns", "http://www.taxservice.am/tp3/invoice/definitions")));
-                    var xmlDocument = new ObjectToXmlSerializer().SerializeObject(invoice);
+                    var xmlDocument = new ObjectToXmlSerializer().SerializeObject(invoice, errorCallback);
+                    if (xmlDocument == null) return null;
                     xDocument.Root.Add(XElement.Parse(xmlDocument.OuterXml));
                     var element = xDocument.Descendants("AccountingDocument").Last();
                     element.SetAttributeValue("Version", "1.0");
                     var xmlElementTotal = GetElement("<Total><TotalPrice>0</TotalPrice></Total>");
-                     element = xDocument.Descendants("Good").Last();
+                    element = xDocument.Descendants("Good").LastOrDefault();
+                    if (element == null) throw new InvalidOperationException("ապրանքի «Good» տող չկա");
                     element.AddAfterSelf(xmlElementTotal);
                 }
                 catch (Exception ex)
                 {
+                    if (errorCallback != null) errorCallback("Հարկային փաստաթղթի XML-ը չի կազմվել: " + ex.Message);
                     return null;
                 }
                 return xDocument;

@@ -46,23 +46,26 @@ namespace TaxService.Manager.Models
         }
         private void OnConvertExcelAsciiToUnicodeByCode(object o)
         {
+            string error = null;
+            var converter = new ConvertManager { ErrorCallback = message => error = message };
             switch ((ConvertTo)o)
             {
                 case ConvertTo.ExcelAsciiToUnicodeFromCode:
                     Log = "Please wait. Converting from Ascii To Unicode ...";
-                    Log = new ConvertManager().ExcelAsciiToUnicodeFromCode(true) ? "Convert from Ascii code To Unicode completed." : "Convert from Ascii code To Unicode Aborted.";
+                    Log = converter.ExcelAsciiToUnicodeFromCode(true) ? "Convert from Ascii code To Unicode completed." : "Convert from Ascii code To Unicode Aborted.";
                     break;
                 case ConvertTo.ExcelUnicodeToAsciiByCode:
                     Log = "Please wait. Converting from Unicode To Ascii ...";
-                    Log = new ConvertManager().ExcelUnicodeToAsciiByCode() ? "Convert from Unicode To Ascii completed" : "Convert from Unicode To Ascii aborted.";
+                    Log = converter.ExcelUnicodeToAsciiByCode() ? "Convert from Unicode To Ascii completed" : "Convert from Unicode To Ascii aborted.";
                     break;
                 case ConvertTo.ExcelAsciiToUnicode:
                                         Log = "Please wait. Converting from Ascii To Unicode ...";
-                    Log = new ConvertManager().ExcelAsciiToUnicodeFromCode(false) ? "Convert from Ascii To Unicode completed." : "Convert from Ascii To Unicode Aborted.";
+                    Log = converter.ExcelAsciiToUnicodeFromCode(false) ? "Convert from Ascii To Unicode completed." : "Convert from Ascii To Unicode Aborted.";
                     break;
                 default:
                     throw new ArgumentOutOfRangeException("Command argument", o, null);
             }
+            if (error != null) Log += "\n" + error;
         }
 
         private void InitializeCommands()

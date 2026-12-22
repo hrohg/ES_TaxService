@@ -10,6 +10,11 @@ namespace TaxServiceInvoices
         private Application _xlsApp;
         private Workbook _xlsWorkbook;
         private Worksheet _xlsWorksheet;
+        /// <summary>
+        /// Ֆայլը բացելու սխալը կամ null
+        /// </summary>
+        public string Error { get; private set; }
+
         public ExcelDataContent()
         {
             _xlsApp = new Application();
@@ -26,9 +31,9 @@ namespace TaxServiceInvoices
                     _xlsWorksheet = _xlsWorkbook.Worksheets.Cast<Worksheet>().FirstOrDefault();
                 }
             }
-            catch (Exception)
+            catch (Exception ex)
             {
-
+                Error = ex.Message;
             }
         }
         public ExcelDataContent(string filePath, string workSheet)
@@ -42,14 +47,24 @@ namespace TaxServiceInvoices
         {
             try
             {
-                _xlsWorkbook.Close(false);
-                _xlsApp.Quit();
+                if (_xlsWorkbook != null) _xlsWorkbook.Close(false);
             }
             catch (Exception)
             {
-
+                // Ֆայլն արդեն փակված է
             }
-
+            try
+            {
+                // Առանձին, որ Excel-ը փակվի նաև այն դեպքում, երբ ֆայլը չի բացվել կամ արդեն փակված է
+                if (_xlsApp != null) _xlsApp.Quit();
+            }
+            catch (Exception)
+            {
+                // Excel-ն արդեն փակված է
+            }
+            _xlsWorksheet = null;
+            _xlsWorkbook = null;
+            _xlsApp = null;
         }
         #endregion
 

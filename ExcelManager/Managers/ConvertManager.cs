@@ -280,17 +280,22 @@ namespace TaxServiceInvoices.Managers
             if (string.IsNullOrEmpty(path) || !File.Exists(path)) { return; }
             var text = UnicodeAsciiToUnicode(ExcelImportManager.GetDataFormExcel(path));
         }
+        /// <summary>
+        /// Ստանում է Excel ֆայլի փոխարկման ձախողման պատճառը
+        /// </summary>
+        public Action<string> ErrorCallback { get; set; }
+
         public bool ExcelAsciiToUnicodeFromCode(bool isCode = false)
         {
             var path = FileManager.OpenExcelFile("Excel files(*.xls *.xlsx *.xlsm)|*.xls;*.xlsx;*.xlsm|Excel with macros|*.xlsm|Excel 97-2003 file|*.xls", "Select file");
             if (string.IsNullOrEmpty(path) || !File.Exists(path)) { return false; }
-            return ExcelImportManager.ConvertExcelDataToUnicodeFromAscii(path, isCode);
+            return ExcelImportManager.ConvertExcelDataToUnicodeFromAscii(path, isCode, ErrorCallback);
         }
         public bool ExcelUnicodeToAsciiByCode()
         {
             var path = FileManager.OpenExcelFile("Excel files(*.xls *.xlsx *.xlsm)|*.xls;*.xlsx;*.xlsm|Excel with macros|*.xlsm|Excel 97-2003 file|*.xls", "Select file");
             if (string.IsNullOrEmpty(path) || !File.Exists(path)) { return false; }
-            return ExcelImportManager.ConvertExcelDataToAsciiCode(path);
+            return ExcelImportManager.ConvertExcelDataToAsciiCode(path, ErrorCallback);
         }
         public string UnicodeAsciiToUnicode(string text)
         {
