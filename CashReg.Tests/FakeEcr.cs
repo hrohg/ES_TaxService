@@ -1,8 +1,10 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Net;
 using System.Net.Sockets;
 using System.Threading;
+using System.Web.Script.Serialization;
 using CashReg.Helper;
 
 namespace CashReg.Tests
@@ -40,6 +42,8 @@ namespace CashReg.Tests
         private readonly TcpListener _listener;
         private readonly object _sync = new object();
         private readonly List<int> _codes = new List<int>();
+        private readonly List<KeyValuePair<int, byte[]>> _requests = new List<KeyValuePair<int, byte[]>>();
+        private static readonly byte[] SessionKey = Encryption.GetSHA256Hash("session");
         private int _active;
 
         public FakeEcr(FakeEcrMode mode = FakeEcrMode.Ok)
@@ -60,6 +64,9 @@ namespace CashReg.Tests
         /// <summary>Մերժել երկրորդ միաժամանակյա կապը</summary>
         public bool SingleConnection { get; set; }
 
+        /// <summary>Հաջող պատասխանի JSON մարմինը՝ ըստ գործողության կոդի (չկա՝ միայն գլխագիր)</summary>
+        public readonly Dictionary<int, string> Bodies = new Dictionary<int, string>();
+
         public int Refused { get; private set; }
         public int MaxActive { get; private set; }
         /// <summary>Ստացված հարցումների կոդերը՝ հերթականությամբ</summary>
@@ -68,6 +75,15 @@ namespace CashReg.Tests
         public IEnumerable<int> Operations
         {
             get { return Array.FindAll(Codes, c => c != LoginCode && c != LogoutCode); }
+        }
+
+        /// <summary>Նշված գործողության ստացված հարցումները՝ վերծանված</summary>
+        public IDictionary<string, object>[] Requests(int code)
+        {
+            lock (_sync)
+                return _requests.Where(r => r.Key == code)
+                    .Select(r => (IDictionary<string, object>)new JavaScriptSerializer().DeserializeObject(Encryption.DecryptString3Des(r.Value, SessionKey)))
+                    .ToArray();
         }
 
         public void Dispose()
@@ -145,7 +161,7 @@ namespace CashReg.Tests
             {
                 if (Mode == FakeEcrMode.CloseOnLogin) return false;
                 var body = Encryption.EncryptString3Des(
-                    "{\"key\":\"" + Convert.ToBase64String(Encryption.GetSHA256Hash("session")) + "\"}", Encryption.GetSHA256Hash(Password));
+                    "{\"key\":\"" + Convert.ToBase64String(SessionKey) + "\"}", Encryption.GetSHA256Hash(Password));
                 stream.Write(Header(200, body.Length), 0, 11);
                 if (Mode == FakeEcrMode.CloseInLoginBody) return false;
                 stream.Write(body, 0, body.Length);
@@ -168,7 +184,10 @@ namespace CashReg.Tests
                     stream.Write(Header(ErrorCode, 0), 0, 11);
                     return true;
                 default:
-                    stream.Write(Header(200, 0), 0, 11);
+                    string json;
+                    var answer = Bodies.TryGetValue(code, out json) ? Encryption.EncryptString3Des(json, SessionKey) : new byte[0];
+                    stream.Write(Header(200, answer.Length), 0, 11);
+                    stream.Write(answer, 0, answer.Length);
                     return true;
             }
         }
@@ -176,8 +195,12 @@ namespace CashReg.Tests
         private int ReadRequest(NetworkStream stream)
         {
             var header = Read(stream, 12);
-            Read(stream, (header[10] << 8) | header[11]);
-            lock (_sync) _codes.Add(header[8]);
+            var body = Read(stream, (header[10] << 8) | header[11]);
+            lock (_sync)
+            {
+                _codes.Add(header[8]);
+                _requests.Add(new KeyValuePair<int, byte[]>(header[8], body));
+            }
             return header[8];
         }
 
