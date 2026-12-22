@@ -218,6 +218,11 @@ namespace CashReg.Managers
                 var response = TryReceiveResponse();
                 Response = GetResponce(response);
             }
+            else
+            {
+                // Առանց սրա Response-ը կմնար Connect-ի Ok-ը
+                Response = new EcrResponse(EcrResponse.ResponseCodes.NetworkConnectionError);
+            }
         }
 
         /// <summary>

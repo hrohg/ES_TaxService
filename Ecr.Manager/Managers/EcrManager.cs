@@ -111,9 +111,10 @@ namespace Ecr.Manager.Managers
         }
 
         /// <summary>
-        /// ՀԴՄ կապի ստուգում
+        /// ECR ծառայության (սերվերի) և դրա միջոցով ՀԴՄ-ի կապի ստուգում՝ կարգավորումների Ip:Port-ով։
+        /// Արդյունքի տեքստը գալիս է OnMessageEvent-ով, կոդը՝ Result-ում։
         /// </summary>
-        /// <returns></returns>
+        /// <returns>true, եթե ծառայությունը հասանելի է, և ՀԴՄ-ն կապի մեջ է</returns>
         public bool TryEcrConnection()
         {
             EcrAdapter = new EcrConnectionAdapter(EcrSettings, OnMessage, OnError);

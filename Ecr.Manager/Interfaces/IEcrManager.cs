@@ -52,9 +52,9 @@ namespace Ecr.Manager.Interfaces
         bool TryConnection();
 
         /// <summary>
-        /// ՀԴՄ կապի ստուգում
+        /// ECR ծառայության (սերվերի) և դրա միջոցով ՀԴՄ-ի կապի ստուգում՝ կարգավորումների Ip:Port-ով
         /// </summary>
-        /// <returns></returns>
+        /// <returns>true, եթե ծառայությունը հասանելի է, և ՀԴՄ-ն կապի մեջ է</returns>
         bool TryEcrConnection();
 
         /// <summary>
