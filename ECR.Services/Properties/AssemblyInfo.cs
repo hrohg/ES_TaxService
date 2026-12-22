@@ -8,9 +8,7 @@ using System.Runtime.InteropServices;
 [assembly: AssemblyTitle("ECR.Services")]
 [assembly: AssemblyDescription("")]
 [assembly: AssemblyConfiguration("")]
-[assembly: AssemblyCompany("Easy Smart Solutions LTD")]
 [assembly: AssemblyProduct("ECR.Services")]
-[assembly: AssemblyCopyright("Copyright © ESS  2014 - 2026")]
 [assembly: AssemblyTrademark("")]
 [assembly: AssemblyCulture("")]
 
@@ -22,15 +20,4 @@ using System.Runtime.InteropServices;
 // The following GUID is for the ID of the typelib if this project is exposed to COM
 [assembly: Guid("4f87ec8e-1ef5-4bcb-b151-bf3acd748ce3")]
 
-// Version information for an assembly consists of the following four values:
-//
-//      Major Version
-//      Minor Version 
-//      Build Number
-//      Revision
-//
-// You can specify all the values or you can default the Build and Revision Numbers 
-// by using the '*' as shown below:
-// [assembly: AssemblyVersion("1.0.*")]
-[assembly: AssemblyVersion("2.1.12.26")]
-[assembly: AssemblyFileVersion("2.1.7.3")]
+// AssemblyVersion, AssemblyFileVersion, AssemblyCompany, AssemblyCopyright: SharedAssemblyInfo.cs (solution-ի թղթապանակում)

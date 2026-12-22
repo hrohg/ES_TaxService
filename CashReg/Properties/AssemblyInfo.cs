@@ -8,9 +8,7 @@ using System.Runtime.InteropServices;
 [assembly: AssemblyTitle("CashReg")]
 [assembly: AssemblyDescription("")]
 [assembly: AssemblyConfiguration("")]
-[assembly: AssemblyCompany("ESS")]
 [assembly: AssemblyProduct("CashReg")]
-[assembly: AssemblyCopyright("Copyright © ESS 2014 - 2026")]
 [assembly: AssemblyTrademark("")]
 [assembly: AssemblyCulture("")]
 
@@ -22,15 +20,4 @@ using System.Runtime.InteropServices;
 // The following GUID is for the ID of the typelib if this project is exposed to COM
 [assembly: Guid("ce9946ab-4f6e-448a-8483-e2f54b3e6394")]
 
-// Version information for an assembly consists of the following four values:
-//
-//      Major Version
-//      Minor Version 
-//      Build Number
-//      Revision
-//
-// You can specify all the values or you can default the Build and Revision Numbers 
-// by using the '*' as shown below:
-// [assembly: AssemblyVersion("1.0.*")]
-[assembly: AssemblyVersion("2.1.12.26")]
-[assembly: AssemblyFileVersion("2.1.7.3")]
+// AssemblyVersion, AssemblyFileVersion, AssemblyCompany, AssemblyCopyright: SharedAssemblyInfo.cs (solution-ի թղթապանակում)

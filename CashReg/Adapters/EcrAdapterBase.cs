@@ -25,10 +25,6 @@ namespace CashReg.Adapters
 
         #region Internal properties       
         /// <summary>
-        /// Author detail
-        /// </summary>
-        protected const string _version = "FV26.1209.216.073";
-        /// <summary>
         /// Գրադարանի մասին տեքստը
         /// </summary>
         protected const string _aboutVersion = "This is free version of the Electric Cash Register. All rights reserved.";
@@ -39,7 +35,7 @@ namespace CashReg.Adapters
         /// <summary>
         /// Հեղինակի կոնտակտները
         /// </summary>
-        protected const string _authorContacts = "e-mail:HrayrGishyan@gmail.com \n Moble:+374 94 88 19 83";
+        protected const string _authorContacts = "e-mail:support@ess.am";
 
         /// <summary>
         /// Error code detail
@@ -62,11 +58,11 @@ namespace CashReg.Adapters
 
         #region External properties
         /// <summary>
-        /// Գրադարանի տարբերակը
+        /// Գրադարանի տարբերակը (CashReg.dll-ի AssemblyVersion-ը, տե՛ս SharedAssemblyInfo.cs)
         /// </summary>
         public string Version
         {
-            get { return _version; }
+            get { return typeof(EcrAdapterBase).Assembly.GetName().Version.ToString(); }
         }
         /// <summary>
         /// Գրադարանի մասին տեքստը
