@@ -313,10 +313,9 @@ namespace CashReg.Managers
                 Socket.Send(request, request.Length, 0);
                 return true;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                SendError(EcrResponse.ResponseCodes.UnknownError, "OperatorLogout: " + ex.Message);
-                //Response = EcrRecponce.ResponseCodes.UnknownError;
+                // Կապն արդեն կտրված է, սեսիան ավարտված է. գործողության արդյունքն արդեն Response-ում է
                 return false;
             }
         }
