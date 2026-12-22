@@ -195,7 +195,7 @@ namespace CashReg.Managers
         /// <param name="errorMessage">Լրացուցիչ տեքստ</param>
         /// <param name="request">Հարցումը (անհայտ սխալի դեպքում)</param>
         /// <param name="responce">Պատասխանը (անհայտ սխալի դեպքում)</param>
-        protected void SendError(EcrResponse.ResponseCodes errorCode, string errorMessage, string request = null, string responce = null)
+        protected internal void SendError(EcrResponse.ResponseCodes errorCode, string errorMessage, string request = null, string responce = null)
         {
             var message = string.Format("ՀԴՄ սխալ\nԿոդ: {0}\nՍխալ: {1}\n{2}", (int)errorCode, EcrResponse.GetExceptionDescription(errorCode), errorMessage);
             if (errorCode == EcrResponse.ResponseCodes.UNKNOWN_RESPONSE_CODE || errorCode == EcrResponse.ResponseCodes.UnknownError)

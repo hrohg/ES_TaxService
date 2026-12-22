@@ -36,7 +36,7 @@ namespace CashReg.Managers
 
         #region External methods
         /// <summary>
-        /// Ուղարկում է հաշվետվության հարցումը և արդյունքը գրում մենեջերի Response-ում։ Սխալի դեպքում ցույց է տալիս MessageBox
+        /// Ուղարկում է հաշվետվության հարցումը և արդյունքը գրում մենեջերի Response-ում։ Սխալի դեպքում հաղորդում է մենեջերի SendError-ով
         /// </summary>
         /// <returns>false, եթե օպերատորը մուտք չի գործել կամ ուղարկումը ձախողվել է</returns>
         public bool GetReport()
@@ -55,7 +55,7 @@ namespace CashReg.Managers
             catch (Exception ex)
             {
                 _manager.Response = new EcrResponse(EcrResponse.ResponseCodes.EcrRequestException);
-                MessageManager.ShowMessage(ex.Message, "Ecr report manager");
+                _manager.SendError(_manager.Response.Code, "GetReport: " + ex.Message);
                 return false;
             }
         }
