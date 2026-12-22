@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -182,23 +183,23 @@ namespace CashReg.Helper
             return Convert.ToBase64String(imageBytes);
         }
         /// <summary>
-        /// Թիվը տեքստի տեսքով վերածում է DateTime-ի (DateTime.Parse). թիվը պետք է լինի ընթացիկ մշակույթում ճանաչվող ամսաթիվ
+        /// yyyyMMdd տեսքի թիվը (օրինակ՝ 20261222) վերածում է DateTime-ի։ Սխալ ամսաթվի դեպքում՝ FormatException
         /// </summary>
-        /// <param name="date">Ամսաթիվը թվով</param>
+        /// <param name="date">Ամսաթիվը yyyyMMdd տեսքի թվով</param>
         public static DateTime IntToDateTime(int date)
         {
-            return  DateTime.Parse(date.ToString());
+            return DateTime.ParseExact(date.ToString(CultureInfo.InvariantCulture), "yyyyMMdd", CultureInfo.InvariantCulture);
         }
         /// <summary>
-        /// Convert a date time object to Unix time representation.
+        /// DateTime → Unix ժամանակ վայրկյաններով (նախապես վերածվում է UTC-ի. առանց Kind-ի ամսաթիվը համարվում է տեղական)
         /// </summary>
-        /// <param name="datetime">The datetime object to convert to Unix time stamp.</param>
-        /// <returns>Returns a numerical representation (Unix time) of the DateTime object.</returns>
+        /// <param name="datetime">Ամսաթիվը և ժամը</param>
+        /// <returns>Վայրկյաններ 1970-01-01-ից (UTC)</returns>
         public static long ConvertToUnixTime(DateTime datetime)
         {
             DateTime sTime = new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc);
 
-            return (long)(datetime - sTime).TotalSeconds;
+            return (long)(datetime.ToUniversalTime() - sTime).TotalSeconds;
         }
         /// <summary>
         /// Convert Unix time value to a DateTime object.
@@ -240,22 +241,25 @@ namespace CashReg.Helper
         //}
 
         /// <summary>
-        /// Տեքստը թվի (int.Parse, ընթացիկ մշակույթով), null-ի դեպքում՝ 0
+        /// Տեքստը ամբողջ թվի՝ համակարգչի լեզվային կարգավորումներից անկախ։ null-ի կամ դատարկ տեքստի դեպքում՝ 0, ոչ թվի դեպքում՝ FormatException
         /// </summary>
         /// <param name="value">Տեքստը կամ null</param>
         /// <returns>Թիվը</returns>
         public static int ConvertToInt(string value)
         {
-            return value != null ? int.Parse(value) : 0;
+            return string.IsNullOrWhiteSpace(value) ? 0 : int.Parse(value, NumberStyles.Integer, CultureInfo.InvariantCulture);
         }
         /// <summary>
-        /// Տեքստը թվի (double.Parse, ընթացիկ մշակույթով), null-ի դեպքում՝ 0
+        /// Տեքստը կոտորակային թվի՝ համակարգչի լեզվային կարգավորումներից անկախ։ Կոտորակային մասի բաժանիչը կարող է լինել և՛ կետ, և՛ ստորակետ,
+        /// բացատները անտեսվում են։ null-ի կամ դատարկ տեքստի դեպքում՝ 0, ոչ թվի դեպքում՝ FormatException
         /// </summary>
         /// <param name="value">Տեքստը կամ null</param>
         /// <returns>Թիվը</returns>
         public static double ConvertToDouble(string value)
         {
-            return value != null ? double.Parse(value) : 0.0;
+            if (string.IsNullOrWhiteSpace(value)) return 0.0;
+            var number = string.Concat(value.Where(c => !char.IsWhiteSpace(c))).Replace(',', '.');
+            return double.Parse(number, NumberStyles.Float, CultureInfo.InvariantCulture);
         }
     }
 }
