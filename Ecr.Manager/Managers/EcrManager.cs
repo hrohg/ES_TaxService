@@ -1,20 +1,18 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
+﻿using CashReg;
+using CashReg.Adapters;
 using CashReg.Helper;
 using CashReg.Interfaces;
 using CashReg.Managers;
 using CashReg.Models;
-using TaxServiceInvoices.Helper;
-using TaxServiceInvoices.Managers;
-using CashReg.Adapters;
 using Ecr.Manager.Interfaces;
-using System.Drawing;
 using Ecr.Manager.ViewModels;
 using Ecr.Manager.Views;
-using System.Windows.Forms;
 using Ecr.Manager.WinForm.Controls;
-using CashReg;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Windows.Forms;
+using TaxServiceInvoices.Managers;
 using static CashReg.Helper.EcrResponse;
 
 
