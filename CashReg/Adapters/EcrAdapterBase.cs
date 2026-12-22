@@ -54,10 +54,6 @@ namespace CashReg.Adapters
         /// </summary>
         protected Action<Exception> ErrorCallback;
         /// <summary>
-        /// Սխալի կոդը (ադապտերներում չի լրացվում)
-        /// </summary>
-        protected EcrResponse.ResponseCodes ErrorCode;
-        /// <summary>
         /// ՀԴՄ-ին հարցումներ ուղարկող մենեջերը (ստեղծվում է GetRequestsManager-ով)
         /// </summary>
         protected RequestsManager Manager;

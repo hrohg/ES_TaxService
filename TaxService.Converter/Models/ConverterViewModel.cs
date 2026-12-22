@@ -60,8 +60,6 @@ namespace TaxService.Manager.Models
                                         Log = "Please wait. Converting from Ascii To Unicode ...";
                     Log = new ConvertManager().ExcelAsciiToUnicodeFromCode(false) ? "Convert from Ascii To Unicode completed." : "Convert from Ascii To Unicode Aborted.";
                     break;
-
-                    break;
                 default:
                     throw new ArgumentOutOfRangeException("Command argument", o, null);
             }

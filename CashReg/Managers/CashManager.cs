@@ -36,7 +36,7 @@ namespace CashReg.Managers
             if (!IsConnected)
             {
                 // Կապի ձախողումը այլ տեղ չի հաղորդվում (Response-ը դրված է Connect-ում)
-                SendError(Response.Code, string.Format("SetCash: ՀԴՄ-ի հետ կապ չկա: IsCashIn:{0}", isCashIn));
+                SendError(Response.Code, string.Format("SetCash: IsCashIn:{0}", isCashIn));
                 return false;
             }
             // Օպերատորի մուտքի սխալն արդեն հաղորդվել է TryGetOperatorLogin-ում

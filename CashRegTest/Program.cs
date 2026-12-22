@@ -26,6 +26,9 @@ namespace CashRegest
             Tests.ExpressionSolverTest.SimpleExpressions();
             return;
 
+// Ստորև ձեռքով միացվող փորձարկումներ են, return-ից հետո դիտմամբ չեն կատարվում
+#pragma warning disable 162
+
             // Payment systems
             //var allItems = new List<PaymentSystem>
             //                {

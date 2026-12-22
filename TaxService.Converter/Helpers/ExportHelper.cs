@@ -23,7 +23,7 @@ namespace TaxService.Manager.Helpers
                     return stringWriter.ToString();
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 //MessageBox.Show("An error occurred" + ex.Message, "An error occurred XmlSerializer", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
