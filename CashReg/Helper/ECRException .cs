@@ -45,6 +45,10 @@ namespace CashReg.Helper
             /// </summary>
             EcrCashierSettingsError = 15,
             /// <summary>
+            /// ՀԴՄ-ն զբաղված է այլ ծրագրի հարցումով (ECR ծառայության հերթի սպասման ժամանակը լրացել է), գործողությունը չի սկսվել
+            /// </summary>
+            EcrBusy = 16,
+            /// <summary>
             /// Գործողությունն ընդհատվել է օգտագործողի կողմից:
             /// </summary>
             CanceledByUser = 21,
@@ -450,6 +454,9 @@ namespace CashReg.Helper
                 // Error code = 4;
                 case ResponseCodes.EcrCashierSettingsError:
                     errorDescription = "ՀԴՄ կարգավորումների սխալ: ՀԴՄ օպերատորի տվյալները թերի են:";
+                    break;
+                case ResponseCodes.EcrBusy:
+                    errorDescription = "ՀԴՄ-ն զբաղված է: Գործողությունը չի կատարվել, փորձեք կրկին:";
                     break;
                 // Error code = 21;
                 case ResponseCodes.CanceledByUser:

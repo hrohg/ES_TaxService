@@ -27,6 +27,10 @@ namespace ECR.Services.Server
         private string _password;
         private byte[] _passwordKey = new byte[24];
         private EcrConfig _config;
+        // ՀԴՄ-ի հետ միաժամանակ աշխատում է մեկ կլիենտ (մուտքից մինչև ելք), մյուսները սպասում են հերթի
+        private readonly SemaphoreSlim _ecrQueue = new SemaphoreSlim(1, 1);
+        // Պետք է փոքր լինի կլիենտի սպասման ժամանակից (60 վրկ), որ կլիենտը հասցնի ստանալ EcrBusy պատասխանը
+        private readonly int _queueTimeout = 45000;
         private string Password
         {
             get { return _password; }
@@ -164,6 +168,7 @@ namespace ECR.Services.Server
             RequestsManager ecrRequestManager = null;
             // Կլիենտի սեսիայի բանալին՝ login-ի պատասխանից, որ կարողանանք ստուգել հարցումները մինչև ՀԴՄ ուղարկելը
             byte[] sessionKey = null;
+            bool hasTurn = false;
 
             bool isListening = true;
             while (isListening)
@@ -178,6 +183,13 @@ namespace ECR.Services.Server
                     {
                         case EcrExecuiteActions.GetOperatorsAndDepList:
                         case EcrExecuiteActions.OperatorLogin:
+                            if (!hasTurn) hasTurn = _ecrQueue.Wait(_queueTimeout);
+                            if (!hasTurn)
+                            {
+                                Send(client, new RequestBase(_passwordKey).GetResponse(EcrResponse.ResponseCodes.EcrBusy));
+                                isListening = false;
+                                break;
+                            }
                             ecrRequestManager = ecrRequestManager ?? new RequestsManager(_config.Convert(), OnError, OnError);
                             if (!ecrRequestManager.IsConnected) ecrRequestManager.Connect();
                             if (!ecrRequestManager.IsConnected)
@@ -236,6 +248,13 @@ namespace ECR.Services.Server
                             break;
 
                         case EcrExecuiteActions.CheckEcrConnection:
+                            if (!hasTurn) hasTurn = _ecrQueue.Wait(_queueTimeout);
+                            if (!hasTurn)
+                            {
+                                Send(client, new RequestBase(_passwordKey).GetResponse(EcrResponse.ResponseCodes.EcrBusy));
+                                isListening = false;
+                                break;
+                            }
                             ecrRequestManager = ecrRequestManager ?? new RequestsManager(_config.Convert(), OnError, OnError);
                             if (!ecrRequestManager.IsConnected) ecrRequestManager.Connect();
                             response = new RequestBase(_passwordKey).GetResponse(ecrRequestManager.IsConnected ? EcrResponse.ResponseCodes.Ok : EcrResponse.ResponseCodes.NetworkConnectionError);
@@ -332,8 +351,15 @@ namespace ECR.Services.Server
                     //a socket error has occured
                 }
             }
-            if (ecrRequestManager != null)
-                ecrRequestManager.Dispose();
+            try
+            {
+                if (ecrRequestManager != null) ecrRequestManager.Dispose();
+            }
+            finally
+            {
+                // Հերթը հաջորդին է անցնում միայն ՀԴՄ-ի կապը փակելուց հետո
+                if (hasTurn) _ecrQueue.Release();
+            }
             client.Close();
         }
 
